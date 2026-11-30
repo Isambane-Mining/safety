@@ -223,6 +223,7 @@ class MonthlySHEData(Document):
                         "workforce_recorded",
                         "workforce",
                         "remarks",
+                        "logs",
                     )
 
                     if any(

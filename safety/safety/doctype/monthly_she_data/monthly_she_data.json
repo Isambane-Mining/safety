@@ -16,7 +16,8 @@
   "verification_status",
   "verified_by",
   "verified_on",
-  "remarks"
+  "remarks",
+  "logs"
  ],
  "fields": [
   {
@@ -81,6 +82,12 @@
    "fieldname": "remarks",
    "label": "Remarks",
    "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "logs",
+   "fieldtype": "Small Text",
+   "label": "Logs",
+   "description": "Record site activities, inspections, safety events and other information for this reporting month. Enter each activity on a separate line."
   }
  ],
  "permissions": [
