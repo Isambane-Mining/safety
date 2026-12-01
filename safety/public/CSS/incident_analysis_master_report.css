@@ -1,0 +1,198 @@
+/* Scoped to this report; loaded through Frappe's app_include_css hook. */
+.incident-analysis-master-report {
+	--incident-navy: #062b4e;
+	--incident-orange: #ff6b00;
+	--incident-border: #dce5ee;
+	--dt-border-color: #dce5ee;
+	color: #102b46;
+	background: #f3f6fa;
+}
+
+.incident-analysis-master-report .container {
+	width: 100%;
+	max-width: none;
+}
+
+.incident-analysis-master-report .page-head {
+	background: var(--incident-navy);
+	border-bottom: 4px solid var(--incident-orange);
+}
+
+.incident-analysis-master-report .page-title .es-breadcrumbs__item .es-breadcrumbs__label,
+.incident-analysis-master-report .page-head .indicator {
+	color: #fff;
+}
+
+.incident-analysis-master-report .page-title .es-breadcrumbs__item .es-breadcrumbs__label {
+	font-weight: 700;
+}
+
+.incident-analysis-master-report .page-head .btn-default,
+.incident-analysis-master-report .page-head .btn-secondary {
+	color: var(--incident-navy);
+	background: #fff;
+	border-color: var(--incident-border);
+}
+
+.incident-analysis-master-report .page-head .inner-group-button[data-label="Actions"] > button,
+.incident-analysis-master-report .page-head .actions-btn-group > .btn,
+.incident-analysis-master-report .page-head .btn-primary {
+	color: #fff;
+	background: var(--incident-orange);
+	border-color: var(--incident-orange);
+	border-radius: 8px;
+}
+
+.incident-analysis-master-report .layout-main-section {
+	padding: 20px;
+	background: transparent;
+	border: 0;
+}
+
+.incident-analysis-master-report .page-form,
+.incident-analysis-master-report .chart-wrapper,
+.incident-analysis-master-report .report-wrapper {
+	background: #fff;
+	border: 1px solid var(--incident-border);
+	border-radius: 14px;
+	box-shadow: 0 2px 6px #062b4e12;
+}
+
+.incident-analysis-master-report .page-form {
+	margin: 0 0 18px;
+	padding: 16px 12px 4px;
+	column-gap: 12px;
+	align-items: flex-start;
+}
+
+.incident-analysis-master-report .page-form .frappe-control {
+	flex: 1 1 190px;
+	min-width: 0;
+	max-width: 100%;
+	margin-bottom: 12px;
+}
+
+.incident-analysis-master-report .page-form .incident-filter-label {
+	display: block;
+	margin-bottom: 5px;
+	color: var(--incident-navy);
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.incident-analysis-master-report .page-form .form-control {
+	background: #fafbfd;
+	border: 1px solid #cbd7e3;
+	border-radius: 6px;
+	color: #102b46;
+}
+
+.incident-analysis-master-report .page-form .form-control:focus {
+	border-color: var(--incident-orange);
+	box-shadow: 0 0 0 2px #ff6b001a;
+}
+
+.incident-analysis-master-report .chart-wrapper,
+.incident-analysis-master-report .report-wrapper {
+	margin: 0 0 18px;
+	padding: 18px;
+	min-width: 0;
+}
+
+.incident-analysis-master-report .chart-wrapper::before,
+.incident-analysis-master-report .report-wrapper::before {
+	content: attr(data-section-title);
+	display: block;
+	margin-bottom: 14px;
+	padding-left: 12px;
+	border-left: 4px solid var(--incident-orange);
+	color: var(--incident-navy);
+	font-size: 18px;
+	font-weight: 700;
+	line-height: 1.4;
+}
+
+.incident-analysis-master-report .chart-wrapper .bar {
+	fill: var(--incident-orange);
+}
+
+.incident-analysis-master-report .chart-wrapper .graph-svg-tip .svg-pointer {
+	border-top-color: var(--incident-navy);
+}
+
+.incident-analysis-master-report .datatable {
+	--dt-header-cell-bg: var(--incident-navy);
+	--dt-cell-bg: #fff;
+	--dt-text-color: #102b46;
+	--dt-border-color: var(--incident-border);
+	--dt-row-highlight: #fff2e6;
+	border-radius: 8px;
+	border: 1px solid var(--incident-border);
+}
+
+.incident-analysis-master-report .dt-scrollable {
+	max-height: 480px;
+	scrollbar-gutter: stable;
+}
+
+.incident-analysis-master-report .datatable .dt-header .dt-cell--header .dt-cell__content {
+	--text-color: #fff;
+	background: var(--incident-navy);
+	color: #fff;
+	font-weight: 600;
+}
+
+.incident-analysis-master-report .dt-row-header .dt-cell {
+	--text-color: #fff;
+	background: var(--incident-navy);
+}
+
+.incident-analysis-master-report .dt-row-header .dt-dropdown__toggle {
+	color: #fff;
+}
+
+.incident-analysis-master-report
+	.dt-row:nth-child(even):not(.dt-row-header):not(.dt-row-filter)
+	.dt-cell {
+	background: #edf2f7;
+}
+
+.incident-analysis-master-report .dt-cell__content {
+	font-size: 13px;
+}
+
+@media (max-width: 767px) {
+	.incident-analysis-master-report .layout-main-section {
+		padding: 10px;
+	}
+
+	.incident-analysis-master-report .chart-wrapper,
+	.incident-analysis-master-report .report-wrapper {
+		padding: 12px;
+	}
+
+	.incident-analysis-master-report .page-form .frappe-control {
+		flex-basis: 140px;
+	}
+
+	.incident-analysis-master-report .chart-wrapper::before,
+	.incident-analysis-master-report .report-wrapper::before {
+		font-size: 16px;
+	}
+}
+
+/* Frappe toggles the empty summary container with an inline display value. */
+.incident-analysis-master-report .report-summary:empty {
+	display: none !important;
+}
+
+.incident-analysis-master-report
+	.page-form
+	.frappe-control[data-fieldtype="Select"]
+	.select-icon.xs,
+.incident-analysis-master-report
+	.page-form
+	.frappe-control[data-fieldtype="Select"]
+	.placeholder.xs {
+	top: 27px;
+}

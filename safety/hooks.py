@@ -8,6 +8,7 @@ required_apps = ["frappe/hrms"]
 source_link = "http://github.com/buff0k/safety"
 app_logo_url = "/assets/safety/images/is-logo.png"
 app_home = "/desk/safety"
+app_include_css = ["/assets/safety/CSS/incident_analysis_master_report.css"]
 add_to_apps_screen = [
 	{
 		"name": app_name,
