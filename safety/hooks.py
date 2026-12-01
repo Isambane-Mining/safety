@@ -49,6 +49,16 @@ fixtures = [
 	{"dt": "ICAM Category"}
 ]
 
+# Document Register's repeating logo header (see safety/controllers/pdf.py);
+# every other print format is passed through to Frappe's own unchanged.
+pdf_header_html = "safety.controllers.pdf.pdf_header_html"
+
+jinja = {
+	"methods": [
+		"safety.safety.doctype.document_register.document_register.document_register_print_context",
+	]
+}
+
 doctype_js = {
     "Safety Performance Communication": "doctype/safety_performance_communication/safety_performance_communication.js"
 }

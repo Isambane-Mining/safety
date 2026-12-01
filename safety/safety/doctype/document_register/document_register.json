@@ -6,6 +6,7 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
+  "tab_details",
   "section_break_2qf5",
   "amended_from",
   "document_no",
@@ -17,9 +18,16 @@
   "effective_from",
   "revision_date",
   "attach",
+  "change_summary",
   "owners",
+  "author_reminder_sent",
+  "tab_contents",
+  "contents_editor",
+  "document_wording",
+  "section_legacy_contents",
   "contents",
-  "author_reminder_sent"
+  "tab_markdown",
+  "document_markdown"
  ],
  "fields": [
   {
@@ -79,7 +87,9 @@
   {
    "fieldname": "contents",
    "fieldtype": "Text Editor",
-   "label": "Document Contents"
+   "label": "Legacy Document Contents",
+   "read_only": 1,
+   "description": "The old free-text contents, kept for reference. Use <b>Import Legacy Contents</b> on a draft to convert them into the editor above."
   },
   {
    "fieldname": "attach",
@@ -130,13 +140,61 @@
    "label": "Revision Reminder Sent",
    "no_copy": 1,
    "read_only": 1
+  },
+  {
+   "fieldname": "tab_details",
+   "fieldtype": "Tab Break",
+   "label": "Details"
+  },
+  {
+   "description": "Printed in the History of Changes table on the cover page. Describe what this revision changed.",
+   "fieldname": "change_summary",
+   "fieldtype": "Small Text",
+   "label": "Summary of Changes",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "tab_contents",
+   "fieldtype": "Tab Break",
+   "label": "Document Contents"
+  },
+  {
+   "fieldname": "contents_editor",
+   "fieldtype": "HTML",
+   "label": "Document Contents"
+  },
+  {
+   "description": "Editor content (Quill Delta). Edited through the Document Contents editor, never directly.",
+   "fieldname": "document_wording",
+   "fieldtype": "JSON",
+   "hidden": 1,
+   "label": "Document Contents Data"
+  },
+  {
+   "collapsible": 1,
+   "depends_on": "eval:doc.contents",
+   "fieldname": "section_legacy_contents",
+   "fieldtype": "Section Break",
+   "label": "Legacy Contents"
+  },
+  {
+   "fieldname": "tab_markdown",
+   "fieldtype": "Tab Break",
+   "label": "Markdown (Power Users)"
+  },
+  {
+   "description": "The same contents as the editor, kept in step both ways. <b>#</b> Heading · <b>1.</b> Clause (indent 4 spaces per level) · <b>-</b> Bullet · plain line = unnumbered text · <b>**bold**</b> <b>*italic*</b> <b>&lt;u&gt;underline&lt;/u&gt;</b> · <b>{{variable}}</b> · <b>[label](#anchor)</b> reference · <b>^[footnote text]</b> footnote · name a line for references with <b>{#anchor}</b> at its end · escape * { [ &lt; ^ with \\.",
+   "fieldname": "document_markdown",
+   "fieldtype": "Code",
+   "label": "Document Markdown",
+   "options": "Markdown"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-09-14 15:10:00.000000",
+ "modified": "2026-12-01 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "Safety",
  "name": "Document Register",
@@ -192,5 +250,6 @@
  "states": [],
  "title_field": "document_no",
  "track_changes": 1,
- "track_seen": 1
+ "track_seen": 1,
+ "default_print_format": "Document Register"
 }
