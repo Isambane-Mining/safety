@@ -11845,7 +11845,7 @@ ${escapeText(this.code(index, length))}
     const root2 = ".drw-editor .ql-editor";
     let css = `
 		${root2} { counter-reset: ${Array.from({ length: levels2 + 1 }, (_, i) => counter(i)).join(" ")} drw-note;
-			min-height: 420px; font-size: var(--text-base); line-height: 1.6; }
+			font-size: var(--text-base); line-height: 1.6; }
 		${root2} h1 { counter-increment: ${counter(0)}; counter-set: ${clear_from(1)};
 			font-size: var(--text-lg); font-weight: 700; text-transform: uppercase; margin: 1.2em 0 0.4em;
 			position: relative; padding: 0.35em 0 0 2.5em; border-top: 2px solid #e00; }
@@ -11871,8 +11871,11 @@ ${escapeText(this.code(index, length))}
 		.drw-editor .drw-toolbar .btn.active { background: var(--gray-300); }
 		.drw-editor .drw-toolbar .drw-edit { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 		.drw-editor .drw-toolbar .drw-sep { width: 1px; align-self: stretch; background: var(--border-color); margin: 0 4px; }
+		/* Fixed height, scrolling inside (Quill's .ql-editor is height:100%;
+		   overflow-y:auto), so the toolbar stays in reach on long documents. */
 		.drw-editor .ql-container { border: 1px solid var(--border-color);
-			border-radius: 0 0 var(--border-radius) var(--border-radius); font-family: inherit; }
+			border-radius: 0 0 var(--border-radius) var(--border-radius); font-family: inherit;
+			height: max(420px, calc(100vh - 260px)); }
 		.drw-editor.read-only .drw-toolbar { display: none; }
 		.drw-editor.read-only .ql-container { border-radius: var(--border-radius); }
 		.drw-picker { position: absolute; z-index: 1050; width: 320px; max-height: 360px; overflow: auto;
@@ -12294,4 +12297,4 @@ ${escapeText(this.code(index, length))}
  * Based on Underscore.js 1.8.3 <http://underscorejs.org/LICENSE>
  * Copyright Jeremy Ashkenas, DocumentCloud and Investigative Reporters & Editors
  */
-//# sourceMappingURL=document_register_editor.bundle.AICP4QBH.js.map
+//# sourceMappingURL=document_register_editor.bundle.YVKVXCMP.js.map
