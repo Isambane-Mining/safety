@@ -127,24 +127,18 @@ def execute(filters=None):
 	parent_rows = get_parent_rows(filters)
 	parent_names = {row["name"] for row in parent_rows}
 
-	if not parent_names:
-		columns = get_columns(mode, layout, filters)
-		return columns, [], None, {}, get_report_summary([], 0)
-
 	parent_names = apply_specialist_filters(parent_names, filters)
 
-	if not parent_names:
-		columns = get_columns(mode, layout, filters)
-		return columns, [], None, {}, get_report_summary([], 0)
+	# Injury categories remain visible even when the selected filters match no incidents.
+	if not parent_names and mode != "Nature of Injury":
+		return get_columns(mode, layout, filters), [], None, {}, []
 
 	parent_rows = [row for row in parent_rows if row["name"] in parent_names]
 
 	columns = get_columns(mode, layout, filters)
 	data = get_data(mode, layout, filters, parent_rows, parent_names)
 	chart = get_chart(data, mode)
-	report_summary = get_report_summary(data, len(parent_names))
-
-	return columns, data, None, chart, report_summary
+	return columns, data, None, chart, []
 
 
 def normalize_filters(filters: dict) -> dict:
@@ -289,7 +283,7 @@ def get_data(mode: str, layout: str, filters: dict, parent_rows: list[dict], par
 
 	mode_type = MODE_CONFIG[mode]["type"]
 
-	if mode_type == "tms":
+	if mode_type == "tms" and parent_names:
 		accumulate_tms_mode(mode, buckets, years, parent_rows, parent_names)
 	elif mode_type == "parent":
 		accumulate_parent_mode(mode, buckets, years, parent_rows)
@@ -559,21 +553,3 @@ def get_chart(data: list[dict], mode: str) -> dict:
 		"barOptions": {"horizontal": 1, "spaceRatio": 0.35},
 		"height": max(320, 28 * len(rows_sorted)),
 	}
-
-
-def get_report_summary(data: list[dict], incident_count: int) -> list[dict]:
-	total_row = next((row for row in reversed(data) if row.get("label") in ("Total", str(_("Total")))), None)
-	total_counted = int(total_row.get("total") or 0) if total_row else 0
-
-	return [
-		{
-			"label": _("Incident Records"),
-			"value": incident_count,
-			"datatype": "Int",
-		},
-		{
-			"label": _("Total Counted"),
-			"value": total_counted,
-			"datatype": "Int",
-		},
-	]

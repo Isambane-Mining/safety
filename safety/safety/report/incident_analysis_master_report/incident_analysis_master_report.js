@@ -1,6 +1,50 @@
 frappe.query_reports["Incident Analysis Master Report"] = {
 	onload: function (report) {
+		report.page.wrapper.addClass("incident-analysis-master-report");
+		if (!report.incident_style_route_handler) {
+			report.incident_style_route_handler = () => {
+				const route = frappe.get_route();
+				report.page.wrapper.toggleClass(
+					"incident-analysis-master-report",
+					route[route.length - 1] === "Incident Analysis Master Report"
+				);
+			};
+			frappe.router.on("change", report.incident_style_route_handler);
+		}
 		toggle_specialist_filters(report);
+		set_incident_section_titles(report);
+		report.filters.forEach((filter) => {
+			const wrapper = $(filter.wrapper);
+			if (wrapper.find(".incident-filter-label").length) return;
+			const id = "incident-filter-" + filter.df.fieldname;
+			wrapper.find("input, select").first().attr("id", id);
+			$("<label>", { class: "incident-filter-label", for: id })
+				.text(__(filter.df.label))
+				.prependTo(wrapper);
+		});
+	},
+
+	get_chart_data: function () {
+		const report = frappe.query_report;
+		const chart = report.raw_data.chart;
+		if (!chart || !chart.data) return chart;
+		// Canvas charts need a palette; the stylesheet owns the colour value.
+		const color = getComputedStyle(report.page.wrapper[0])
+			.getPropertyValue("--incident-orange")
+			.trim();
+		return Object.assign({}, chart, { colors: [color] });
+	},
+
+	get_datatable_options: function (options) {
+		return Object.assign(options, { layout: "fluid" });
+	},
+
+	after_datatable_render: function (datatable) {
+		// Keep the row-number column compact when distributing the available width.
+		datatable.datamanager.getColumnById("_rowIndex").resizable = false;
+		datatable.setDimensions();
+		datatable.style.onWindowResize();
+		set_incident_section_titles(frappe.query_report);
 	},
 
 	filters: [
@@ -166,4 +210,10 @@ function toggle_specialist_filters(report) {
 			report.set_filter_value(fieldname, "");
 		}
 	});
+}
+
+function set_incident_section_titles(report) {
+	const mode = report.get_filter_value("report_mode");
+	report.$chart.attr("data-section-title", __("Top Incident Categories ({0})", [__(mode)]));
+	report.$report.attr("data-section-title", __("Incident Breakdown – {0}", [__(mode)]));
 }
