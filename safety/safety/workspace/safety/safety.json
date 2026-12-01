@@ -1,7 +1,6 @@
 {
- "app": "safety",
  "charts": [],
- "content": "[{\"id\":\"WM46gAsu6s\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\">Safety</span>\",\"col\":12}},{\"id\":\"YDdwWE9CLa\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Safety Dashboard Mining\",\"col\":6}},{\"id\":\"WfI_v7M2fp\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Head Office Safety Dashboard\",\"col\":6}},{\"id\":\"XIn5aw_5EN\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Action Manager\",\"col\":12}},{\"id\":\"tzg3OQoghB\",\"type\":\"card\",\"data\":{\"card_name\":\"Incident Management\",\"col\":4}},{\"id\":\"NMU_17QV6G\",\"type\":\"card\",\"data\":{\"card_name\":\"Reports\",\"col\":4}},{\"id\":\"8UkM4wQ-4X\",\"type\":\"card\",\"data\":{\"card_name\":\"Setup\",\"col\":4}},{\"id\":\"G2o10gRBsg\",\"type\":\"card\",\"data\":{\"card_name\":\"Emergency Preparedness\",\"col\":4}},{\"id\":\"WpjrZUuEsC\",\"type\":\"card\",\"data\":{\"card_name\":\"Visible Field Leadership\",\"col\":4}},{\"id\":\"WrUSDHlsGE\",\"type\":\"card\",\"data\":{\"card_name\":\"Document Control\",\"col\":4}},{\"id\":\"bh_v7XYmUg\",\"type\":\"card\",\"data\":{\"card_name\":\"PPE Control\",\"col\":4}}]",
+ "content": "[{\"id\": \"WM46gAsu6s\", \"type\": \"header\", \"data\": {\"text\": \"\\u003cspan class=\\\"h4\\\"\\u003eSafety\\u003c/span\\u003e\", \"col\": 12}}, {\"id\": \"YDdwWE9CLa\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Safety Dashboard Mining\", \"col\": 6}}, {\"id\": \"WfI_v7M2fp\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Head Office Safety Dashboard\", \"col\": 6}}, {\"id\": \"XIn5aw_5EN\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Action Manager\", \"col\": 12}}, {\"id\": \"tzg3OQoghB\", \"type\": \"card\", \"data\": {\"card_name\": \"Incident Management\", \"col\": 4}}, {\"id\": \"NMU_17QV6G\", \"type\": \"card\", \"data\": {\"card_name\": \"Reports\", \"col\": 4}}, {\"id\": \"8UkM4wQ-4X\", \"type\": \"card\", \"data\": {\"card_name\": \"Setup\", \"col\": 4}}, {\"id\": \"G2o10gRBsg\", \"type\": \"card\", \"data\": {\"card_name\": \"Emergency Preparedness\", \"col\": 4}}, {\"id\": \"WpjrZUuEsC\", \"type\": \"card\", \"data\": {\"card_name\": \"Visible Field Leadership\", \"col\": 4}}, {\"id\": \"WrUSDHlsGE\", \"type\": \"card\", \"data\": {\"card_name\": \"Document Control\", \"col\": 4}}, {\"id\": \"bh_v7XYmUg\", \"type\": \"card\", \"data\": {\"card_name\": \"PPE Control\", \"col\": 4}}, {\"id\": \"mdHfBGxk4N\", \"type\": \"card\", \"data\": {\"card_name\": \"Statutory and Regulatory Masters\", \"col\": 4}}, {\"id\": \"XPbj9owQUS\", \"type\": \"card\", \"data\": {\"card_name\": \"Legal Appointments\", \"col\": 4}}]",
  "creation": "2025-03-19 11:24:52.276925",
  "custom_blocks": [],
  "docstatus": 0,
@@ -406,9 +405,107 @@
    "link_type": "Report",
    "onboard": 0,
    "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Statutory and Regulatory Masters",
+   "link_count": 4,
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Safety Statute",
+   "link_count": 0,
+   "link_to": "Safety Statute",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Safety Statutory Reference",
+   "link_count": 0,
+   "link_to": "Safety Statutory Reference",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Safety Regulation",
+   "link_count": 0,
+   "link_to": "Safety Regulation",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Safety Regulation Reference",
+   "link_count": 0,
+   "link_to": "Safety Regulation Reference",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Legal Appointments",
+   "link_count": 4,
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Safety Legal Appointment",
+   "link_count": 0,
+   "link_to": "Safety Legal Appointment",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Safety Legal Appointee",
+   "link_count": 0,
+   "link_to": "Safety Legal Appointee",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Safety Statutory Report",
+   "link_count": 0,
+   "link_to": "Safety Statutory Report",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "legal-appointments-dashboard",
+   "link_count": 0,
+   "link_to": "legal-appointments-dashboard",
+   "link_type": "Page",
+   "onboard": 0,
+   "type": "Link"
   }
  ],
- "modified": "2026-09-14 14:59:48.681343",
+ "modified": "2026-12-01 16:10:37.358043",
  "modified_by": "Administrator",
  "module": "Safety",
  "name": "Safety",
@@ -453,6 +550,7 @@
    "type": "DocType"
   }
  ],
+ "standard": 1,
  "title": "Safety",
  "type": "Workspace"
 }

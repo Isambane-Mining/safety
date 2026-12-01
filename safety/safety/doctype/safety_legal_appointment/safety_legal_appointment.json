@@ -1,0 +1,120 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "creation": "2026-12-01 13:35:07.073284",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "section_break_7sxt",
+  "amended_from",
+  "appointment_type",
+  "appointment_reference",
+  "common_name",
+  "must_report",
+  "is_temp"
+ ],
+ "fields": [
+  {
+   "fieldname": "section_break_7sxt",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Safety Legal Appointment",
+   "print_hide": 1,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "appointment_type",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Type of Appointment",
+   "link_filters": "[[\"DocType\",\"name\",\"in\",[\"Safety Regulation Reference\",\"Safety Statutory Reference\"]]]",
+   "options": "DocType",
+   "reqd": 1
+  },
+  {
+   "fieldname": "appointment_reference",
+   "fieldtype": "Dynamic Link",
+   "in_list_view": 1,
+   "label": "Legal Framework of Appointment",
+   "options": "appointment_type",
+   "reqd": 1
+  },
+  {
+   "fieldname": "common_name",
+   "fieldtype": "Data",
+   "label": "Common Name of Appointment",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "must_report",
+   "fieldtype": "Check",
+   "label": "Has Reporting Obligations"
+  },
+  {
+   "default": "0",
+   "fieldname": "is_temp",
+   "fieldtype": "Check",
+   "label": "Is Temporary"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "is_submittable": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-01 18:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Safety",
+ "name": "Safety Legal Appointment",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Safety Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Safety User",
+   "select": 1,
+   "share": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

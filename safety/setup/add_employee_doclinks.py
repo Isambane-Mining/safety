@@ -11,6 +11,14 @@ def ensure_employee_links():
 		{
 			"link_doctype": "PPE Issue Register",
 			"link_fieldname": "employee"
+		},
+		{
+			"link_doctype": "Safety Legal Appointee",
+			"link_fieldname": "employee"
+		},
+		{
+			"link_doctype": "Safety Statutory Report",
+			"link_fieldname": "employee"
 		}
 	]
 

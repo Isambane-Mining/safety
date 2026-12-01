@@ -1,0 +1,129 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "creation": "2026-12-01 12:53:57.946593",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "section_break_wc5z",
+  "amended_from",
+  "short_title",
+  "abbreviation",
+  "year",
+  "act_no",
+  "long_title",
+  "statute_versions"
+ ],
+ "fields": [
+  {
+   "fieldname": "section_break_wc5z",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Safety Statute",
+   "print_hide": 1,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "short_title",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Short Title",
+   "reqd": 1
+  },
+  {
+   "fieldname": "year",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Year of Publication",
+   "non_negative": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "act_no",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Act No",
+   "non_negative": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "long_title",
+   "fieldtype": "Long Text",
+   "label": "Long Title"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "statute_versions",
+   "fieldtype": "Table",
+   "label": "Attach Version(s)",
+   "options": "Safety Statute Version"
+  },
+  {
+   "fieldname": "abbreviation",
+   "fieldtype": "Data",
+   "label": "Abbreviation",
+   "reqd": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "is_submittable": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-01 13:21:17.918981",
+ "modified_by": "Administrator",
+ "module": "Safety",
+ "name": "Safety Statute",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "amend": 1,
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Safety Manager",
+   "select": 1,
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Safety User",
+   "select": 1,
+   "share": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -34,6 +34,22 @@
    "parenttype": "Sidebar",
    "show_arrow": 0,
    "type": "Link"
+  },
+  {
+   "child": 0,
+   "collapsible": 1,
+   "doctype": "Sidebar Item",
+   "icon": "users",
+   "idx": 3,
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Legal Appointments",
+   "link_to": "legal-appointments-dashboard",
+   "link_type": "Page",
+   "parentfield": "items",
+   "parenttype": "Sidebar",
+   "show_arrow": 0,
+   "type": "Link"
   }
  ],
  "module": "Safety",

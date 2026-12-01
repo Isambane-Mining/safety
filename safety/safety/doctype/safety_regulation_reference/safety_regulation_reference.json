@@ -1,0 +1,118 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "creation": "2026-12-01 15:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "section_break_main",
+  "amended_from",
+  "safety_regulation",
+  "regulation",
+  "subregulation",
+  "paragraph",
+  "subparagraph"
+ ],
+ "fields": [
+  {
+   "fieldname": "section_break_main",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Safety Regulation Reference",
+   "print_hide": 1,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "safety_regulation",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Regulation",
+   "link_filters": "[[\"Safety Regulation\",\"docstatus\",\"=\",\"1\"]]",
+   "options": "Safety Regulation",
+   "reqd": 1
+  },
+  {
+   "fieldname": "regulation",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Regulation No",
+   "reqd": 1,
+   "description": "e.g. 3 or 3.1 - brackets are added for you on the levels below."
+  },
+  {
+   "fieldname": "subregulation",
+   "fieldtype": "Data",
+   "label": "Subregulation"
+  },
+  {
+   "fieldname": "paragraph",
+   "fieldtype": "Data",
+   "label": "Paragraph"
+  },
+  {
+   "fieldname": "subparagraph",
+   "fieldtype": "Data",
+   "label": "Subparagraph"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "is_submittable": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-01 15:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Safety",
+ "name": "Safety Regulation Reference",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Safety Manager",
+   "select": 1,
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Safety User",
+   "select": 1,
+   "share": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}
