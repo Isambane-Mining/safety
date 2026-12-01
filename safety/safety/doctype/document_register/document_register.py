@@ -6,7 +6,9 @@ import re
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import add_days, nowdate, get_url
+from frappe.utils import add_days, get_url, nowdate
+
+from safety.safety.doctype.document_register import document_wording as wording
 
 
 REVISION_PATTERN = re.compile(r"^(?P<base>.+)-Rev\.(?P<revision>\d+)$")
@@ -26,10 +28,43 @@ class DocumentRegister(Document):
 	def validate(self):
 		if self.name:
 			self.document_no = self.name
+		self.sync_wording()
 
 	def before_submit(self):
 		if not self.attach:
 			frappe.throw(_("You cannot submit this document unless 'Attach Executed Document' is populated."))
+		lines = wording.parse_wording(self.document_wording)
+		if wording.has_content(lines):
+			self.raise_for(wording.validate_lines(lines, for_submit=True))
+
+	# ------------------------------------------------------------------
+	# DOCUMENT CONTENTS (editor + Markdown tab)
+	# ------------------------------------------------------------------
+	def sync_wording(self):
+		"""Store only what the editor can produce and keep the Markdown tab in step."""
+		lines = self.wording_lines_from_input()
+		self.raise_for(wording.validate_lines(lines))
+		if wording.has_content(lines):
+			self.document_wording = wording.dump_delta(lines)
+			self.document_markdown = wording.to_markdown(lines)
+		else:
+			self.document_wording = None
+			self.document_markdown = None
+
+	def wording_lines_from_input(self):
+		"""The editor wins, unless only the Markdown tab was edited."""
+		markdown_edited = self.has_value_changed("document_markdown") and (self.document_markdown or "").strip()
+		wording_edited = (
+			self.has_value_changed("document_wording") and wording.load_delta(self.document_wording)["ops"]
+		)
+		if markdown_edited and not wording_edited:
+			return wording.parse_markdown(self.document_markdown)
+		return wording.parse_wording(self.document_wording)
+
+	@staticmethod
+	def raise_for(errors):
+		if errors:
+			frappe.throw("<br>".join(errors), title=_("Document Contents"))
 
 	def set_document_number(self):
 		if self.amended_from:
@@ -198,6 +233,216 @@ class DocumentRegister(Document):
 				max_number = max(max_number, int(last_part))
 
 		return str(max_number + 1).zfill(3)
+
+
+# ------------------------------------------------------------------
+# REVISIONS
+# ------------------------------------------------------------------
+def revision_number(document_no):
+	"""IS-HR-POL-001 -> 1, IS-HR-POL-001-Rev.3 -> 3, IS-HR-POL-001-1 (a plain
+	Frappe amendment, before Rev. naming) -> 2."""
+	document_no = document_no or ""
+	if match := REVISION_PATTERN.match(document_no):
+		return int(match.group("revision"))
+	if (match := FRAPPE_AMENDMENT_PATTERN.match(document_no)) and frappe.db.exists(
+		"Document Register", match.group("base")
+	):
+		return int(match.group("amendment")) + 1
+	return 1
+
+
+def revision_label(document_no):
+	"""The controlled-document revision style: 1.0, 2.0 ..."""
+	return f"{revision_number(document_no)}.0"
+
+
+def base_document_number(document_no):
+	document_no = document_no or ""
+	if match := REVISION_PATTERN.match(document_no):
+		return match.group("base")
+	if (match := FRAPPE_AMENDMENT_PATTERN.match(document_no)) and frappe.db.exists(
+		"Document Register", match.group("base")
+	):
+		return match.group("base")
+	return document_no
+
+
+def get_revision_history(doc):
+	"""Every issued revision of this document up to and including `doc`,
+	oldest first: the original, then each Rev.N / Frappe amendment. Drafts
+	other than `doc` itself never count; cancelled ones do, because amending
+	cancels the revision it replaces."""
+	base = base_document_number(doc.name)
+	current = revision_number(doc.name)
+	rows = frappe.get_all(
+		"Document Register",
+		filters=[["name", "like", f"{base}%"]],
+		fields=["name", "docstatus", "effective_from", "change_summary"],
+	)
+	history = []
+	for row in rows:
+		if row.name == doc.name or row.docstatus == 0:
+			continue
+		if base_document_number(row.name) != base:
+			continue
+		number = revision_number(row.name)
+		if number < current:
+			history.append((number, row))
+	history.append((current, doc))
+	history.sort(key=lambda item: item[0])
+	return [
+		frappe._dict(
+			revision=f"{number}.0",
+			date=frappe.utils.getdate(row.effective_from).strftime("%d.%m.%Y") if row.effective_from else "",
+			changes=row.change_summary or (_("Initial issue") if number == 1 else ""),
+		)
+		for number, row in history
+	]
+
+
+# ------------------------------------------------------------------
+# PRINT FORMAT
+# ------------------------------------------------------------------
+APPROVAL_ROLES = {"Author": "Originator", "Approver": "Approved by"}
+MIN_HISTORY_ROWS = 4
+
+
+def document_register_print_context(doc):
+	"""Everything the Document Register print format needs, in one call
+	(registered as a Jinja method in hooks.py)."""
+	values = wording.variable_values(doc)
+	rendered = wording.render_wording(wording.parse_wording(doc.document_wording), values)
+
+	base = base_document_number(doc.name)
+	first_effective = doc.effective_from
+	if base != doc.name:
+		first_effective = frappe.db.get_value("Document Register", base, "effective_from") or first_effective
+
+	approvals = [
+		frappe._dict(
+			role=_(APPROVAL_ROLES.get(row.document_role, row.document_role or "")),
+			title=row.designation or "",
+			name=row.employee_name or "",
+		)
+		for row in sorted(doc.get("owners") or [], key=lambda r: (r.document_role != "Author", r.idx))
+	]
+
+	history = get_revision_history(doc)
+	history += [frappe._dict(revision="", date="", changes="")] * max(0, MIN_HISTORY_ROWS - len(history))
+
+	company_name = frappe.db.get_value("Company Abbreviation", doc.company, "company") or doc.company
+
+	return frappe._dict(
+		title=(doc.document_name or "").upper(),
+		document_no=doc.document_no or doc.name,
+		revision=revision_label(doc.name),
+		effective_date=wording.long_date(doc.effective_from) if doc.effective_from else "",
+		effective_date_short=frappe.utils.getdate(doc.effective_from).strftime("%d.%m.%Y") if doc.effective_from else "",
+		first_effective_date=wording.long_date(first_effective) if first_effective else "",
+		revision_date=wording.long_date(doc.revision_date) if doc.revision_date else "",
+		company=company_name,
+		# "Isambane Mining (Pty) Ltd" -> "ISAMBANE MINING", as the confidentiality line reads
+		company_short=re.sub(r"\s*\((?:pty|rf)\)\s*ltd\.?\s*$", "", company_name or "", flags=re.I).upper(),
+		logo=embedded_image(company_logo(company_name)),
+		approvals=approvals,
+		history=history,
+		body=rendered.body,
+		toc=rendered.toc,
+		notes=rendered.notes,
+	)
+
+
+def company_logo(company):
+	"""The Company's own logo, else the Letter Head named after it (e.g.
+	"Isambane Mining" for Isambane Mining (Pty) Ltd). Never another
+	company's logo: no match prints no logo."""
+	if not company:
+		return None
+	logo = frappe.db.get_value("Company", company, "company_logo")
+	if logo:
+		return logo
+	letter_heads = frappe.get_all(
+		"Letter Head", filters={"disabled": 0, "image": ["is", "set"]}, fields=["name", "image"]
+	)
+	matches = [lh for lh in letter_heads if company.lower().startswith(lh.name.lower())]
+	if matches:
+		return max(matches, key=lambda lh: len(lh.name)).image
+	return None
+
+
+LOGO_MAX_WIDTH_MM = 62
+LOGO_MAX_HEIGHT_MM = 20
+
+
+def embedded_image(file_url):
+	"""The logo as an inline data: URI with explicit dimensions.
+
+	wkhtmltopdf renders the repeating header as a separate page load per
+	page, and an <img> without a fixed size (or fetched by URL) only lands on
+	some of them - it lays the header out before the image has a size.
+	Returns {"src", "style"} or None."""
+	if not file_url:
+		return None
+	import base64
+	import io
+	import mimetypes
+
+	from PIL import Image
+
+	try:
+		content = frappe.get_doc("File", {"file_url": file_url}).get_content()
+		if isinstance(content, str):
+			content = content.encode()
+		width, height = Image.open(io.BytesIO(content)).size
+	except Exception:
+		return None
+	scale = min(LOGO_MAX_WIDTH_MM / width, LOGO_MAX_HEIGHT_MM / height)
+	mime_type = mimetypes.guess_type(file_url)[0] or "image/png"
+	return frappe._dict(
+		src=f"data:{mime_type};base64,{base64.b64encode(content).decode()}",
+		style=f"width:{width * scale:.1f}mm;height:{height * scale:.1f}mm;",
+	)
+
+
+# ------------------------------------------------------------------
+# EDITOR ENDPOINTS
+# ------------------------------------------------------------------
+@frappe.whitelist()
+def get_editor_config():
+	frappe.has_permission("Document Register", "read", throw=True)
+	return {
+		"max_indent": wording.MAX_INDENT,
+		"variables": [
+			{"key": v.key, "label": v.label, "description": v.description} for v in wording.VARIABLES
+		],
+	}
+
+
+@frappe.whitelist()
+def wording_to_markdown(document_wording=None):
+	frappe.has_permission("Document Register", "read", throw=True)
+	return wording.to_markdown(wording.parse_wording(document_wording))
+
+
+@frappe.whitelist()
+def markdown_to_wording(document_markdown=None):
+	"""Markdown tab -> editor content; problems come back as messages, not
+	errors, so half-typed Markdown never interrupts the user."""
+	frappe.has_permission("Document Register", "read", throw=True)
+	lines = wording.parse_markdown(document_markdown or "")
+	return {"document_wording": wording.dump_delta(lines), "errors": wording.validate_lines(lines)}
+
+
+@frappe.whitelist()
+def import_legacy_contents(name):
+	"""Convert this draft's old Text Editor contents into the editor format
+	(the form's "Import Legacy Contents" button)."""
+	doc = frappe.get_doc("Document Register", name)
+	doc.check_permission("write")
+	if doc.docstatus != 0:
+		frappe.throw(_("Only a draft can be changed."))
+	lines = wording.lines_from_html(doc.contents)
+	return wording.dump_delta(lines)
 
 
 # ------------------------------------------------------------------

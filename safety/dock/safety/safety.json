@@ -1,0 +1,32 @@
+{
+ "app": "safety",
+ "creation": "2026-12-01 09:33:10.146864",
+ "docstatus": 0,
+ "doctype": "Dock",
+ "idx": 0,
+ "items": [
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "home",
+   "link_to": "Safety",
+   "link_type": "Workspace",
+   "title": "Home"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "unhide",
+   "link_to": "Safety",
+   "link_type": "Sidebar",
+   "title": "Safety"
+  }
+ ],
+ "modified": "2026-12-01 09:33:10.146864",
+ "modified_by": "Administrator",
+ "mount_on": "safety",
+ "name": "safety",
+ "owner": "Administrator",
+ "standard": 1,
+ "user": ""
+}
