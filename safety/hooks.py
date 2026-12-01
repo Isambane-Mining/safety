@@ -53,6 +53,14 @@ fixtures = [
 # every other print format is passed through to Frappe's own unchanged.
 pdf_header_html = "safety.controllers.pdf.pdf_header_html"
 
+# Safety Statutory Report: appointees (Employee role) see only their own.
+permission_query_conditions = {
+	"Safety Statutory Report": "safety.permissions.statutory_report_query_conditions",
+}
+has_permission = {
+	"Safety Statutory Report": "safety.permissions.statutory_report_has_permission",
+}
+
 jinja = {
 	"methods": [
 		"safety.safety.doctype.document_register.document_register.document_register_print_context",
@@ -71,6 +79,7 @@ scheduler_events = {
     },
     "daily": [
 		"safety.safety.doctype.document_register.document_register.send_author_revision_reminders",
+		"safety.controllers.legal_appointment_reminders.send_daily_reminders",
 	],
     "weekly": [
 		"safety.controllers.notifications.send_weekly_ppe_expired_notifications",

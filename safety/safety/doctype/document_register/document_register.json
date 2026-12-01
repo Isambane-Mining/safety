@@ -17,6 +17,7 @@
   "document_subclass",
   "effective_from",
   "revision_date",
+  "distribution",
   "attach",
   "change_summary",
   "owners",
@@ -188,13 +189,23 @@
    "fieldtype": "Code",
    "label": "Document Markdown",
    "options": "Markdown"
+  },
+  {
+   "default": "Internal",
+   "description": "Sets the confidentiality wording in the printed footer. <b>Internal</b>: confidential, not to be divulged to 3rd parties. <b>Public</b>: made publicly available in terms of section 51 of PAIA.",
+   "fieldname": "distribution",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Distribution",
+   "options": "Internal\nPublic",
+   "reqd": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-01 09:00:00.000000",
+ "modified": "2026-12-01 11:00:00.000000",
  "modified_by": "Administrator",
  "module": "Safety",
  "name": "Document Register",

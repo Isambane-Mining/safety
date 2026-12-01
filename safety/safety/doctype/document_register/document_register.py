@@ -341,8 +341,7 @@ def document_register_print_context(doc):
 		first_effective_date=wording.long_date(first_effective) if first_effective else "",
 		revision_date=wording.long_date(doc.revision_date) if doc.revision_date else "",
 		company=company_name,
-		# "Isambane Mining (Pty) Ltd" -> "ISAMBANE MINING", as the confidentiality line reads
-		company_short=re.sub(r"\s*\((?:pty|rf)\)\s*ltd\.?\s*$", "", company_name or "", flags=re.I).upper(),
+		footer_lines=distribution_notice(doc.get("distribution"), company_name),
 		logo=embedded_image(company_logo(company_name)),
 		approvals=approvals,
 		history=history,
@@ -350,6 +349,24 @@ def document_register_print_context(doc):
 		toc=rendered.toc,
 		notes=rendered.notes,
 	)
+
+
+def distribution_notice(distribution, company):
+	"""The footer's two lines of property/confidentiality wording.
+
+	Internal documents name the company without its "(Pty) Ltd" suffix, as
+	the source template does; public ones use the full registered name."""
+	company = company or ""
+	if distribution == "Public":
+		return [
+			f"THIS DOCUMENT IS THE PROPERTY OF {company.upper()} AND IS MADE PUBLICLY AVAILABLE",
+			"IN TERMS OF SECTION 51 OF THE PROMOTION OF ACCESS TO INFORMATION ACT 2 OF 2000.",
+		]
+	short = re.sub(r"\s*\((?:pty|rf)\)\s*ltd\.?\s*$", "", company, flags=re.I).upper()
+	return [
+		f"THIS DOCUMENT IS THE PROPERTY OF {short} AND IS CONFIDENTIAL.",
+		"IT MAY NOT BE COPIED OR DIVULGED TO 3RD PARTIES WITHOUT PERMISSION.",
+	]
 
 
 def company_logo(company):

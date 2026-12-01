@@ -1,0 +1,349 @@
+{
+ "actions": [],
+ "autoname": "SSR-.YYYY.-.#####",
+ "creation": "2026-12-01 17:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "fields": [
+  {
+   "fieldname": "section_appointee",
+   "fieldtype": "Section Break",
+   "label": "Appointee"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Safety Statutory Report",
+   "print_hide": 1,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "appointee",
+   "fieldtype": "Link",
+   "label": "Safety Legal Appointee",
+   "options": "Safety Legal Appointee",
+   "reqd": 1,
+   "in_standard_filter": 1,
+   "link_filters": "[[\"Safety Legal Appointee\",\"docstatus\",\"=\",\"1\"]]"
+  },
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Employee",
+   "options": "Employee",
+   "fetch_from": "appointee.employee",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "employee_name",
+   "fieldtype": "Data",
+   "label": "Employee Name",
+   "fetch_from": "appointee.employee_name",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "designation",
+   "fieldtype": "Link",
+   "label": "Designation",
+   "options": "Designation",
+   "fetch_from": "appointee.designation",
+   "read_only": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "fetch_from": "appointee.company",
+   "read_only": 1
+  },
+  {
+   "fieldname": "letter_head",
+   "fieldtype": "Link",
+   "label": "Letter Head",
+   "options": "Letter Head",
+   "fetch_from": "appointee.letter_head",
+   "hidden": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_appointment",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "legal_appointment",
+   "fieldtype": "Link",
+   "label": "Legal Appointment",
+   "options": "Safety Legal Appointment",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "The appointment this report is made under: only appointments the appointee carries on the Date of Submission."
+  },
+  {
+   "fieldname": "reporting_freq",
+   "fieldtype": "Data",
+   "label": "Reporting Frequency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "appointment_valid_from",
+   "fieldtype": "Date",
+   "label": "Appointed From",
+   "read_only": 1
+  },
+  {
+   "fieldname": "appointment_valid_to",
+   "fieldtype": "Date",
+   "label": "Appointed To",
+   "read_only": 1,
+   "depends_on": "eval:doc.appointment_valid_to"
+  },
+  {
+   "fieldname": "appointee_row",
+   "fieldtype": "Data",
+   "label": "Appointee Appointment Row",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "section_authority",
+   "fieldtype": "Section Break",
+   "label": "Legal Authority",
+   "description": "Captured from the appointment when the report is saved, and kept as it was once submitted."
+  },
+  {
+   "fieldname": "appointment_type",
+   "fieldtype": "Link",
+   "label": "Appointed In Terms Of",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "appointment_reference",
+   "fieldtype": "Dynamic Link",
+   "label": "Legal Framework of Appointment",
+   "options": "appointment_type",
+   "read_only": 1
+  },
+  {
+   "fieldname": "statute",
+   "fieldtype": "Link",
+   "label": "Statute",
+   "options": "Safety Statute",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "statutory_reference",
+   "fieldtype": "Link",
+   "label": "Statutory Reference",
+   "options": "Safety Statutory Reference",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_authority",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "regulation",
+   "fieldtype": "Link",
+   "label": "Regulation",
+   "options": "Safety Regulation",
+   "read_only": 1,
+   "depends_on": "eval:doc.regulation"
+  },
+  {
+   "fieldname": "regulation_reference",
+   "fieldtype": "Link",
+   "label": "Regulation Reference",
+   "options": "Safety Regulation Reference",
+   "read_only": 1,
+   "depends_on": "eval:doc.regulation_reference"
+  },
+  {
+   "fieldname": "section_report",
+   "fieldtype": "Section Break",
+   "label": "Report"
+  },
+  {
+   "fieldname": "report_type",
+   "fieldtype": "Link",
+   "label": "Type of Report",
+   "options": "Safety Statutory Report Type",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "link_filters": "[[\"Safety Statutory Report Type\",\"disabled\",\"=\",0]]"
+  },
+  {
+   "fieldname": "period_from",
+   "fieldtype": "Date",
+   "label": "Period Covered From"
+  },
+  {
+   "fieldname": "period_to",
+   "fieldtype": "Date",
+   "label": "Period Covered To"
+  },
+  {
+   "fieldname": "column_report",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "submission_date",
+   "fieldtype": "Date",
+   "label": "Date of Submission",
+   "reqd": 1,
+   "in_list_view": 1,
+   "default": "Today"
+  },
+  {
+   "fieldname": "submitted_to",
+   "fieldtype": "Data",
+   "label": "Submitted To",
+   "description": "e.g. the Principal Inspector of Mines, or the Mine Manager"
+  },
+  {
+   "fieldname": "section_documents",
+   "fieldtype": "Section Break",
+   "label": "Documents"
+  },
+  {
+   "fieldname": "report_attach",
+   "fieldtype": "Attach",
+   "label": "Report"
+  },
+  {
+   "fieldname": "column_documents",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "proof_of_submission",
+   "fieldtype": "Attach",
+   "label": "Proof of Submission",
+   "description": "Required before the report can be submitted."
+  },
+  {
+   "fieldname": "section_remarks",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-12-01 18:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Safety",
+ "name": "Safety Statutory Report",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Safety Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "select": 1
+  },
+  {
+   "role": "Safety User",
+   "read": 1,
+   "select": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1
+  },
+  {
+   "role": "Employee",
+   "read": 1,
+   "print": 1,
+   "email": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "show_title_field_in_link": 0,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "employee_name",
+ "track_changes": 1,
+ "field_order": [
+  "section_appointee",
+  "amended_from",
+  "appointee",
+  "employee",
+  "employee_name",
+  "designation",
+  "company",
+  "letter_head",
+  "column_appointment",
+  "legal_appointment",
+  "reporting_freq",
+  "appointment_valid_from",
+  "appointment_valid_to",
+  "appointee_row",
+  "section_authority",
+  "appointment_type",
+  "appointment_reference",
+  "statute",
+  "statutory_reference",
+  "column_authority",
+  "regulation",
+  "regulation_reference",
+  "section_report",
+  "report_type",
+  "period_from",
+  "period_to",
+  "column_report",
+  "submission_date",
+  "submitted_to",
+  "section_documents",
+  "report_attach",
+  "column_documents",
+  "proof_of_submission",
+  "section_remarks",
+  "remarks"
+ ]
+}

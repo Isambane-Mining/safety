@@ -226,12 +226,31 @@ class UnitTestDocumentRegister(UnitTestCase):
 			ctx = register.document_register_print_context(doc)
 		self.assertEqual(ctx.title, "DISCIPLINARY CODE")
 		self.assertEqual((ctx.revision, ctx.effective_date, ctx.effective_date_short), ("1.0", "15 November 2026", "15.11.2026"))
-		self.assertEqual(ctx.company_short, "ISAMBANE MINING")
+		# no distribution set -> the internal, confidential wording
+		self.assertEqual(
+			ctx.footer_lines,
+			[
+				"THIS DOCUMENT IS THE PROPERTY OF ISAMBANE MINING AND IS CONFIDENTIAL.",
+				"IT MAY NOT BE COPIED OR DIVULGED TO 3RD PARTIES WITHOUT PERMISSION.",
+			],
+		)
 		self.assertEqual([(a.role, a.title) for a in ctx.approvals], [("Originator", "Human Resources"), ("Approved by", "CEO")])
 		self.assertEqual(len(ctx.history), register.MIN_HISTORY_ROWS)
 		self.assertEqual((ctx.history[0].date, ctx.history[0].revision), ("15.11.2026", "1.0"))
 		self.assertEqual(ctx.toc, [("1", "Preamble")])
 		self.assertEqual(ctx.notes, ["A note"])
+
+	def test_distribution_notice(self):
+		self.assertEqual(
+			" ".join(register.distribution_notice("Public", "Isambane Mining (Pty) Ltd")),
+			"THIS DOCUMENT IS THE PROPERTY OF ISAMBANE MINING (PTY) LTD AND IS MADE PUBLICLY AVAILABLE "
+			"IN TERMS OF SECTION 51 OF THE PROMOTION OF ACCESS TO INFORMATION ACT 2 OF 2000.",
+		)
+		self.assertEqual(
+			" ".join(register.distribution_notice("Internal", "Excavo Mining (Pty) Ltd")),
+			"THIS DOCUMENT IS THE PROPERTY OF EXCAVO MINING AND IS CONFIDENTIAL. "
+			"IT MAY NOT BE COPIED OR DIVULGED TO 3RD PARTIES WITHOUT PERMISSION.",
+		)
 
 	def test_company_logo_never_borrows_another_companys(self):
 		letter_heads = [
