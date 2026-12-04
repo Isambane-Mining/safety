@@ -309,6 +309,36 @@ def aggregate_incidents(incidents, types_by_parent):
 # VERIFIED MONTHLY SHE DATA
 # ---------------------------------------------------------
 
+
+def get_draft_hours_months(sites, start_date, end_date):
+    """Return months containing recorded Draft working hours."""
+    if not sites:
+        return set()
+
+    records = frappe.get_all(
+        "Monthly SHE Data",
+        filters={
+            "site": ["in", sites],
+            "reporting_month": [
+                "between",
+                [start_date, end_date],
+            ],
+            "verification_status": "Draft",
+            "hours_recorded": 1,
+        },
+        fields=["reporting_month"],
+        limit_page_length=0,
+    )
+
+    return {
+        (
+            getdate(row.reporting_month).year,
+            getdate(row.reporting_month).month,
+        )
+        for row in records
+    }
+
+
 def fetch_verified_monthly_data(
     sites,
     start_date,
@@ -479,6 +509,795 @@ def get_columns(months):
 # REPORT ROW BUILDING
 # ---------------------------------------------------------
 
+
+# Shared Safety reporting calculations.
+# Callers must resolve authorized sites before fetching records.
+
+def combined_incident_count(counter, year, month):
+    """Count Draft and Submitted incidents for one month."""
+    return sum(
+        len(counter.get(((year, month), status), set()))
+        for status in ("Draft", "Submitted")
+    )
+
+
+def combined_category_count(category_sets, category, year, month):
+    """Count distinct incident reports within a category."""
+    return sum(
+        len(category_sets.get(
+            ((year, month), category, status),
+            set(),
+        ))
+        for status in ("Draft", "Submitted")
+    )
+
+
+def ytd_incident_count(counter, year, month):
+    """Count incidents from January to the reporting month."""
+    return sum(
+        combined_incident_count(counter, year, period)
+        for period in range(1, month + 1)
+    )
+
+
+def calculate_ytd_ltifr(lti_sets, complete_hours, year, month):
+    """Calculate YTD LTIFR using complete monthly hours only."""
+    return calculate_rate(
+        ytd_incident_count(lti_sets, year, month),
+        complete_sum([
+            complete_hours.get((year, period))
+            for period in range(1, month + 1)
+        ]),
+    )
+
+
+# Shared Safety presentation reporting.
+
+def build_safety_kpis(
+    historical_incidents, incident_types, sites, end_date
+):
+    """Build recorded annual and cumulative SHE incident counts."""
+    from datetime import date
+
+    from frappe.utils import getdate
+
+    start_date = date(2021, 1, 1)
+    end_date = getdate(end_date)
+
+    result = {
+        "sites": list(sites),
+        "annual": [],
+        "unclassified_count": 0,
+        "message": None,
+    }
+
+    if not sites:
+        result["message"] = "No authorized sites for Safety KPIs."
+        return result
+
+    if end_date < start_date:
+        result["message"] = "Safety KPI reporting starts in 2021."
+        return result
+
+    # Reuse existing SHE category definitions and status policy.
+    categories = {
+        "fatal": "Fatality",
+        "lti": "LTI",
+        "mtc": "Medical Treatment",
+        "fa": "First Aid Case",
+    }
+
+    allowed_sites = set(sites)
+    scoped_incidents = []
+    year_counts = {}
+
+    for row in historical_incidents:
+        if row.site not in allowed_sites:
+            continue
+
+        if int(row.docstatus) not in STATUS_NAMES:
+            continue
+
+        incident_date = getdate(row.datetime_incident)
+
+        if not start_date <= incident_date <= end_date:
+            continue
+
+        scoped_incidents.append(row)
+
+        year = incident_date.year
+        year_counts[year] = year_counts.get(year, 0) + 1
+
+        if not incident_types.get(row.name):
+            result["unclassified_count"] += 1
+
+    # Reuse existing aggregation and incident-name deduplication.
+    category_sets = aggregate_incidents(
+        scoped_incidents,
+        incident_types,
+    )[0]
+
+    cumulative = {key: 0 for key in categories}
+
+    for year in range(start_date.year, end_date.year + 1):
+        year_end = min(end_date, date(year, 12, 31))
+
+        counts = {}
+
+        for key, category in categories.items():
+            counts[key] = sum(
+                combined_category_count(
+                    category_sets, category, year, month
+                )
+                for month in range(1, year_end.month + 1)
+            )
+
+            cumulative[key] += counts[key]
+
+        result["annual"].append({
+            "year": year,
+            "counts": counts,
+            "cumulative": dict(cumulative),
+            "record_count": year_counts.get(year, 0),
+            "is_ytd": year_end < date(year, 12, 31),
+        })
+
+    return result
+
+
+def get_safety_presentation_data(
+    requested, safe_days_sites, selected_date
+):
+    """Return centralized Safety presentation reporting data.
+
+    HOD callers must apply their own report-access checks first.
+    Safety permissions are independently enforced here.
+    """
+    import calendar
+
+    from frappe.utils import getdate, nowdate
+    from safety.safety.report.site_safe_days.site_safe_days import (
+        get_filtered_snapshot,
+        resolve_safety_dashboard_sites,
+    )
+
+    if not safe_days_sites:
+        frappe.throw(
+            "No authorized sites available for Safety.",
+            frappe.PermissionError,
+        )
+
+    selected_date = getdate(selected_date)
+
+    if selected_date > getdate(nowdate()):
+        frappe.throw("Safety End Date cannot be in the future.")
+
+    allowed = set(resolve_safety_dashboard_sites(
+        requested=safe_days_sites,
+    ))
+
+    if not set(safe_days_sites).issubset(allowed):
+        frappe.throw(
+            "Access denied for selected Safety sites.",
+            frappe.PermissionError,
+        )
+
+    config = frappe.get_single("Site Start Dates")
+
+    operations = {
+        row.get("site"): row.get("operation")
+        for row in config.get("site_and_start_date", [])
+    }
+
+    # Only classified sites contribute to Mining/Workshop graphs.
+    graph_sites = [
+        site for site in safe_days_sites
+        if operations.get(site) in ("Mining", "Workshop")
+    ]
+
+    groups = {
+        "mining": [
+            site for site in graph_sites
+            if operations[site] == "Mining"
+        ],
+        "workshop": [
+            site for site in graph_sites
+            if operations[site] == "Workshop"
+        ],
+        "combined": graph_sites,
+    }
+    # END HOD_SHE_INDEPENDENT_SAFETY_SCOPE_V1
+
+    # HOD_SHE_HISTORICAL_X_AXIS_V1
+    first_month = date(selected_date.year, 1, 1)
+    history_start = date(selected_date.year - 2, 1, 1)
+    months = list(range(1, selected_date.month + 1))
+
+    def build_graph(group_sites):
+        if not group_sites:
+            return {
+                "sites": [],
+                "months": [],
+                "message": "No sites selected for this operation.",
+            }
+
+        incidents, types_by_parent = fetch_incidents(
+            group_sites,
+            history_start,
+            selected_date,
+        )
+
+        aggregates = aggregate_incidents(
+            incidents,
+            types_by_parent,
+        )
+
+        lti_sets = aggregates[2]
+
+        # Preserve the existing Safety report's distinction between
+        # Draft and Submitted incident documents.
+        monthly_lti = {
+            month: combined_incident_count(
+                lti_sets, selected_date.year, month
+            )
+            for month in months
+        }
+
+        # Only full reporting months may supply an LTIFR rate.
+        last_day = calendar.monthrange(
+            selected_date.year, selected_date.month
+        )[1]
+
+        complete_month = (
+            selected_date.month
+            if selected_date.day == last_day
+            else selected_date.month - 1
+        )
+
+        complete_hours = {}
+        draft_months = set()
+
+        if complete_month:
+            last_complete = date(
+                selected_date.year,
+                complete_month,
+                calendar.monthrange(
+                    selected_date.year, complete_month
+                )[1],
+            )
+
+            _, _, complete_hours = fetch_verified_monthly_data(
+                group_sites,
+                first_month,
+                last_complete,
+            )
+
+            draft_months = get_draft_hours_months(
+                group_sites,
+                first_month,
+                last_complete,
+            )
+
+        result_months = []
+        provisional = False
+
+        for month in months:
+            key = (selected_date.year, month)
+            is_complete_month = month <= complete_month
+
+            if key in draft_months:
+                provisional = True
+
+            rate = (
+                calculate_ytd_ltifr(
+                    lti_sets,
+                    complete_hours,
+                    selected_date.year,
+                    month,
+                )
+                if is_complete_month
+                else None
+            )
+
+            result_months.append({
+                "month": f"{selected_date.year}-{month:02d}",
+                "label": calendar.month_abbr[month],
+                "lti": monthly_lti[month],
+                "ytd_ltifr": rate,
+                "provisional": bool(rate is not None and provisional),
+                "complete_period": is_complete_month,
+            })
+
+        # HOD_SHE_JAN_TO_DEC_X_AXIS_V1
+        # Keep future months visible without inventing actual results.
+        # Append only after all actual-period calculations are complete.
+        for month in range(selected_date.month + 1, 13):
+            result_months.append({
+                "month": f"{selected_date.year}-{month:02d}",
+                "label": calendar.month_abbr[month],
+                "lti": None,
+                "ytd_ltifr": None,
+                "provisional": False,
+                "complete_period": False,
+            })
+        # END HOD_SHE_JAN_TO_DEC_X_AXIS_V1
+
+        annual = []
+
+        for year in range(selected_date.year - 2, selected_date.year + 1):
+            final_month = (
+                selected_date.month
+                if year == selected_date.year
+                else 12
+            )
+
+            annual_lti = ytd_incident_count(
+                lti_sets, year, final_month
+            )
+
+            if year == selected_date.year:
+                last_result = result_months[selected_date.month - 1]
+                annual_rate = last_result["ytd_ltifr"]
+                annual_provisional = last_result["provisional"]
+            else:
+                year_start = date(year, 1, 1)
+                year_end = date(year, 12, 31)
+
+                _, _, annual_hours = fetch_verified_monthly_data(
+                    group_sites,
+                    year_start,
+                    year_end,
+                )
+
+                annual_rate = calculate_ytd_ltifr(
+                    lti_sets, annual_hours, year, 12
+                )
+
+                annual_provisional = False
+
+                if annual_rate is not None:
+                    annual_provisional = bool(
+                        get_draft_hours_months(
+                            group_sites,
+                            year_start,
+                            year_end,
+                        )
+                    )
+
+            annual.append({
+                "year": year,
+                "label": str(year),
+                "lti": annual_lti,
+                "ytd_ltifr": annual_rate,
+                "provisional": annual_provisional,
+                "period_type": (
+                    "annual_ytd"
+                    if year == selected_date.year
+                    else "annual"
+                ),
+            })
+
+        return {
+            "sites": group_sites,
+            "annual": annual,
+            "months": result_months,
+            "message": None,
+        }
+
+    graphs = {
+        name: build_graph(group_sites)
+        for name, group_sites in groups.items()
+    }
+
+    # HOD_SHE_TARGET_MAPPING_V1
+    # Reuse each site's configured LTIFR target.
+    # Do not average targets or substitute the company target.
+    site_targets = {
+        row.get("site"): row.get("ltifr_target")
+        for row in config.get("site_and_start_date", [])
+    }
+
+    for group_name, group_sites in groups.items():
+        values = [site_targets.get(site) for site in group_sites]
+
+        target = None
+
+        if values and all(value is not None for value in values):
+            numeric_values = [float(value) for value in values]
+
+            if all(value == numeric_values[0] for value in numeric_values):
+                target = numeric_values[0]
+
+        graphs[group_name]["target"] = target
+    # END HOD_SHE_TARGET_MAPPING_V1
+
+    # HOD_SHE_ALL_SITE_TABLES_V1
+    # Reuse the authorized Safety sites resolved above.
+    snapshot = get_filtered_snapshot({
+        "site": safe_days_sites,
+        "to_date": selected_date.strftime("%Y-%m-%d"),
+    })
+
+    safe_days = {}
+
+    for site in safe_days_sites:
+        row = (snapshot.get("rows") or {}).get(site) or {}
+
+        safe_days[site] = {
+            "lti_free_days": row.get("lti_free_days"),
+            "scratch_free_days": row.get("tif_days"),
+        }
+    # END HOD_SHE_ALL_SITE_TABLES_V1
+
+    # HOD_SHE_INCIDENT_CARDS_V1
+    # All source records are restricted to the already authorized
+    # HOD + Safety site intersection.
+    historical_incidents, incident_types = fetch_incidents(
+        safe_days_sites,
+        date(2000, 1, 1),
+        selected_date,
+    )
+
+    incident_names = [row.name for row in historical_incidents]
+
+    incident_details = frappe.get_all(
+        "Incident Report",
+        filters={
+            "name": ["in", incident_names],
+            "site": ["in", safe_days_sites],
+        } if incident_names else {
+            "name": ["=", "__NO_INCIDENT__"],
+        },
+        fields=[
+            "name",
+            "site",
+            "company",
+            "datetime_incident",
+            "description_of_the_event",
+            "event_category",
+        ],
+        limit_page_length=0,
+    )
+
+    categories = {
+        "mtc": CATEGORY_TYPES["Medical Treatment"],
+        "first_aid": CATEGORY_TYPES["First Aid Case"],
+        "damage": (
+            CATEGORY_TYPES["Property Damage"]
+            | CATEGORY_TYPES["TMM Incidents"]
+        ),
+    }
+
+    latest = {key: None for key in categories}
+    qualified = []
+
+    for incident in incident_details:
+        # Match Site Safe Days' incident-only event policy.
+        event_category = (incident.event_category or "").strip()
+
+        if event_category and event_category != "Incident (INC)":
+            continue
+
+        types = incident_types.get(incident.name, set())
+
+        # Reuse the Monthly SHE injury classifications.
+        incident_is_tif = bool(types.intersection(INJURY_TYPES))
+
+        if incident_is_tif:
+            qualified.append(incident)
+
+        # HOD_SHE_SELECTED_MONTH_INCIDENT_CARDS_V1
+        # Keep historical incidents for Free Days calculations.
+        # Restrict only MTC, First Aid and Damage cards to
+        # the selected reporting month.
+        incident_date = getdate(incident.datetime_incident)
+
+        if (
+            incident_date.year != selected_date.year
+            or incident_date.month != selected_date.month
+        ):
+            continue
+        # END HOD_SHE_SELECTED_MONTH_INCIDENT_CARDS_V1
+
+        for category, accepted in categories.items():
+            if not types.intersection(accepted):
+                continue
+
+            previous = latest[category]
+
+            if (
+                previous is None
+                or incident.datetime_incident > previous.datetime_incident
+            ):
+                latest[category] = incident
+
+    def latest_summary(incident):
+        if incident is None:
+            return None
+
+        description = " ".join(
+            str(incident.description_of_the_event or "").split()
+        )
+
+        return {
+            "site": incident.site,
+            "date": str(incident.datetime_incident)[:10],
+            "description": description[:220],
+        }
+
+    mining_sites = set(groups["mining"])
+    authorized_sites = set(graph_sites)
+
+    group_definitions = {
+        "mining": {
+            "sites": mining_sites,
+            "company": None,
+        },
+        "isambane": {
+            "sites": authorized_sites,
+            "company": "Isambane Mining (Pty) Ltd",
+        },
+        "plot22": {
+            "sites": authorized_sites
+                & {"Plot 22", "Plot 22 Workshop"},
+            "company": None,
+        },
+    }
+
+    # A days-since-last-incident value requires an actual
+    # qualifying incident or a reliable group reporting baseline.
+    configured_starts = {
+        row.get("site"): getdate(row.get("start_date"))
+        for row in config.get("site_and_start_date", [])
+        if row.get("site") and row.get("start_date")
+    }
+
+    def scratch_free_days(definition):
+        selected_sites = definition["sites"]
+
+        if not selected_sites:
+            return None
+
+        # HOD_SHE_GROUP_SCRATCH_DAYS_ALIGNMENT_V1
+        # Match Site Safe Days: today's streak is evaluated
+        # using incidents from previous days.
+        matching = [
+            incident
+            for incident in qualified
+            if incident.site in selected_sites
+            and getdate(incident.datetime_incident) < selected_date
+            and (
+                definition["company"] is None
+                or incident.company == definition["company"]
+            )
+        ]
+
+        if matching:
+            last_date = max(
+                getdate(row.datetime_incident)
+                for row in matching
+            )
+            return max((selected_date - last_date).days - 1, 0)
+
+        # All sites need a known start date before an
+        # incident-free period can be established.
+        if not all(site in configured_starts for site in selected_sites):
+            return None
+
+        first_start = min(
+            configured_starts[site] for site in selected_sites
+        )
+
+        return max((selected_date - first_start).days, 0)
+
+    incident_summary = {
+        "mtc": latest_summary(latest["mtc"]),
+        "mining": scratch_free_days(group_definitions["mining"]),
+        "isambane": scratch_free_days(group_definitions["isambane"]),
+        "plot22": scratch_free_days(group_definitions["plot22"]),
+        "first_aid": latest_summary(latest["first_aid"]),
+        "damage": latest_summary(latest["damage"]),
+    }
+    # END HOD_SHE_INCIDENT_CARDS_V1
+
+    # HOD_SHE_MONTHLY_LOGS_V1
+    # Reuse the existing HOD and Safety authorized site scope.
+    # Include every authorized site with logs for the month.
+    logs_sites = safe_days_sites
+
+    reporting_month = date(
+        selected_date.year,
+        selected_date.month,
+        1,
+    )
+
+    monthly_logs = []
+
+    if logs_sites:
+        log_records = frappe.get_all(
+            "Monthly SHE Data",
+            filters={
+                "site": ["in", logs_sites],
+                "reporting_month": reporting_month,
+            },
+            fields=["site", "logs"],
+            order_by="site asc",
+            limit_page_length=0,
+        )
+
+        monthly_logs = [
+            {
+                "site": row.site,
+                "logs": row.logs.strip(),
+            }
+            for row in log_records
+            if row.logs and row.logs.strip()
+        ]
+    # END HOD_SHE_MONTHLY_LOGS_V1
+
+    return {
+        "end_date": selected_date.strftime("%Y-%m-%d"),
+        "sites": requested,
+        "graphs": graphs,
+        "safe_days_sites": safe_days_sites,
+        "safe_days": safe_days,
+        "incident_summary": incident_summary,
+        "monthly_logs": monthly_logs,
+        "safety_kpis": build_safety_kpis(
+            historical_incidents,
+            incident_types,
+            [
+                site for site in safe_days_sites
+                if site in requested
+            ],
+            selected_date,
+        ),
+        "ltifr_method": "YTD",
+        "draft_hours_policy": "Provisional",
+    }
+
+
+def get_monthly_safety_metrics(sites, end_date):
+    """Return monthly and YTD metrics for authorized sites."""
+    import calendar
+
+    from safety.safety.report.site_safe_days.site_safe_days import (
+        resolve_safety_dashboard_sites,
+    )
+
+    end_date = getdate(end_date)
+
+    if end_date > getdate():
+        frappe.throw(_("End Date cannot be in the future."))
+
+    if not sites:
+        return {"by_site": {}, "combined": {}}
+
+    sites = list(dict.fromkeys(sites))
+
+    allowed = set(resolve_safety_dashboard_sites(
+        requested=sites,
+    ))
+
+    if not set(sites).issubset(allowed):
+        frappe.throw(
+            _("Unauthorized Safety sites."),
+            frappe.PermissionError,
+        )
+
+    start_date = date(end_date.year, 1, 1)
+
+    complete_month = (
+        end_date.month
+        if end_date.day == calendar.monthrange(
+            end_date.year, end_date.month
+        )[1]
+        else end_date.month - 1
+    )
+
+    incidents, types = fetch_incidents(
+        sites, start_date, end_date
+    )
+
+    def build_metrics(group_sites, group_incidents):
+        lti_sets = aggregate_incidents(
+            group_incidents, types
+        )[2]
+
+        complete_hours = {}
+        draft_months = set()
+
+        if complete_month:
+            last_complete = date(
+                end_date.year,
+                complete_month,
+                calendar.monthrange(
+                    end_date.year, complete_month
+                )[1],
+            )
+
+            _, _, complete_hours = fetch_verified_monthly_data(
+                group_sites,
+                start_date,
+                last_complete,
+            )
+
+            draft_months = get_draft_hours_months(
+                group_sites,
+                start_date,
+                last_complete,
+            )
+
+        monthly = {}
+
+        for month in range(1, end_date.month + 1):
+            year = end_date.year
+            key = (year, month)
+
+            count = combined_incident_count(
+                lti_sets, year, month
+            )
+
+            hours = (
+                complete_hours.get(key)
+                if month <= complete_month
+                else None
+            )
+
+            monthly_rate = calculate_rate(count, hours)
+
+            ytd_rate = (
+                calculate_ytd_ltifr(
+                    lti_sets, complete_hours, year, month
+                )
+                if month <= complete_month
+                else None
+            )
+
+            monthly_provisional = (
+                key in draft_months
+                or bool(lti_sets.get((key, "Draft")))
+            )
+
+            ytd_provisional = any(
+                (year, m) in draft_months
+                or bool(
+                    lti_sets.get(((year, m), "Draft"))
+                )
+                for m in range(1, month + 1)
+            )
+
+            monthly[f"{year}-{month:02d}"] = {
+                "lti": count,
+                "hours": hours,
+                "monthly_ltifr": monthly_rate,
+                "ytd_ltifr": ytd_rate,
+                "monthly_provisional": bool(
+                    monthly_rate is not None
+                    and monthly_provisional
+                ),
+                "ytd_provisional": bool(
+                    ytd_rate is not None
+                    and ytd_provisional
+                ),
+            }
+
+        return monthly
+
+    by_site = {
+        site: build_metrics(
+            [site],
+            [row for row in incidents if row.site == site],
+        )
+        for site in sites
+    }
+
+    return {
+        "by_site": by_site,
+        "combined": build_metrics(sites, incidents),
+    }
+
+
 def build_rows(
     months,
     category_sets,
@@ -535,10 +1354,7 @@ def build_rows(
         )
 
     def combined_count(counter, year, month):
-        return sum(
-            len(counter.get(((year, month), status), set()))
-            for status in ("Draft", "Submitted")
-        )
+        return combined_incident_count(counter, year, month)
 
     # 1. Incident categories with status separation.
     for category in CATEGORY_TYPES:
@@ -552,8 +1368,9 @@ def build_rows(
         append_row(
             f"{category} - Total",
             lambda y, m, c=category:
-                category_count(c, y, m, "Draft")
-                + category_count(c, y, m, "Submitted"),
+                combined_category_count(
+                    category_sets, c, y, m
+                ),
         )
 
 
@@ -658,11 +1475,7 @@ def build_rows(
     )
 
     def ytd_lti(y, m):
-        return sum(
-            lti_count(y, month, status)
-            for month in range(1, m + 1)
-            for status in ("Draft", "Submitted")
-        )
+        return ytd_incident_count(lti_sets, y, m)
 
     append_row(
         "Cumm LTI YTD",
@@ -683,12 +1496,6 @@ def build_rows(
 
     # Use complete monthly hours for frequency rates.
     # Displayed cumulative hours remain separate.
-    def complete_ytd_hours(y, m):
-        return complete_sum([
-            complete_hours_by_month.get((y, month))
-            for month in range(1, m + 1)
-        ])
-
     def complete_rolling_hours(y, m):
         return complete_sum([
             complete_hours_by_month.get(key)
@@ -725,9 +1532,8 @@ def build_rows(
 
     # 9. YTD LTIFR.
     def ytd_ltifr(y, m):
-        return calculate_rate(
-            ytd_lti(y, m),
-            complete_ytd_hours(y, m),
+        return calculate_ytd_ltifr(
+            lti_sets, complete_hours_by_month, y, m
         )
 
     append_row(

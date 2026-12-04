@@ -527,69 +527,25 @@ def build_company_summary(selected_sites, cfg, from_date, to_date, incidents_by_
 
 @frappe.whitelist()
 def get_today_snapshot(filters=None):
+    """Return today's snapshot using authorized site access."""
+
+    if isinstance(filters, str):
+        filters = frappe.parse_json(filters)
+
     if filters is None:
         filters = {}
-    elif isinstance(filters, str):
-        try:
-            filters = frappe.parse_json(filters) or {}
-        except Exception:
-            filters = {}
-    elif not isinstance(filters, dict):
-        filters = {}
 
-    today = getdate()
-    filters["to_date"] = today.strftime("%Y-%m-%d")
+    if not isinstance(filters, dict):
+        frappe.throw("Invalid Safety Dashboard filters.")
 
-    if not filters.get("from_date"):
-        try:
-            filters["from_date"] = get_default_from_date([])
-        except Exception:
-            filters["from_date"] = today.strftime("%Y-%m-%d")
+    filters = dict(filters)
 
-    columns, data = execute(filters)
+    filters["to_date"] = getdate().strftime("%Y-%m-%d")
 
-    today_rows = [r for r in data if r.get("date") == today and r.get("site")]
-    by_site = {r.get("site"): r for r in today_rows if r.get("site")}
-
-    complex_by_site = {}
-    color_by_site = {}
-    company_colour = ""
-
-    try:
-        ssd = frappe.get_single("Site Start Dates")
-        company_colour = (ssd.get("company_colour") or "").strip()
-
-        for row in ssd.get("site_and_start_date", []):
-            site = row.get("site")
-            if not site:
-                continue
-
-            complex_by_site[site] = row.get("complex") or "Other"
-            color_by_site[site] = (row.get("color") or "").strip()
-    except Exception:
-        pass
-
-    if "Company" in by_site:
-        complex_by_site.setdefault("Company", "Company")
-        if company_colour:
-            color_by_site["Company"] = company_colour
-
-    for site in by_site.keys():
-        if site == "Company":
-            continue
-        complex_by_site.setdefault(site, "Other")
-        color_by_site.setdefault(site, "")
-
-    return {
-        "today": today.strftime("%Y-%m-%d"),
-        "rows": by_site,
-        "complex_by_site": complex_by_site,
-        "color_by_site": color_by_site,
-        "company_colour": company_colour,
-    }
+    return get_filtered_snapshot(filters)
 
 
-# MONTHLY SHE SHARED SITE SECURITY DEPENDENCIES
+# SAFETY DASHBOARD OPERATION FILTER V1
 def filter_safety_operation_sites(sites, operation=None):
     """Filter authorized sites by configured operation."""
     operation = operation or "Mining and Workshop"
@@ -622,9 +578,9 @@ def filter_safety_operation_sites(sites, operation=None):
         site for site in sites
         if classified.get(site) == operation
     ]
+# END SAFETY DASHBOARD OPERATION FILTER V1
 
-
-
+# SAFETY DASHBOARD ASSIGNED SITE SECURITY START
 def resolve_safety_dashboard_sites(requested=None, operation=None, user=None):
     """Return only sites authorized for the current user."""
     from is_attendance.permissions import (
@@ -721,3 +677,111 @@ def resolve_safety_dashboard_sites(requested=None, operation=None, user=None):
     return filter_safety_operation_sites(
         sites, operation
     )
+# SAFETY DASHBOARD ASSIGNED SITE SECURITY END
+
+# SAFETY DASHBOARD FILTERS START
+@frappe.whitelist()
+def get_filtered_snapshot(filters=None):
+    """Return Safety Dashboard data for selected sites and end date."""
+    if isinstance(filters, str):
+        filters = frappe.parse_json(filters)
+
+    filters = dict(filters or {})
+
+    sites = resolve_safety_dashboard_sites(
+        filters.get("site"),
+        filters.get("operation"),
+    )
+    filters["site"] = sites
+
+    selected_date = getdate(
+        filters.get("to_date") or getdate()
+    )
+
+    filters["to_date"] = selected_date.strftime("%Y-%m-%d")
+
+    # Never pass an empty site list into execute(),
+    # which otherwise defaults to every configured site.
+    if not sites:
+        return {
+            "today": selected_date.strftime("%Y-%m-%d"),
+            "rows": {},
+            "complex_by_site": {},
+            "color_by_site": {},
+            "company_colour": "",
+            "sites": [],
+            "site_order": [],
+        }
+
+    if not filters.get("from_date"):
+        filters["from_date"] = get_default_from_date(
+            parse_selected_sites(filters.get("site"))
+        )
+
+    columns, data = execute(filters)
+
+    selected_rows = [
+        row for row in data
+        if row.get("date") == selected_date
+        and row.get("site")
+    ]
+
+    by_site = {
+        row.get("site"): row
+        for row in selected_rows
+        if row.get("site") in sites
+        or (
+            frappe.session.user == "Administrator"
+            and row.get("site") == "Company"
+            and filters.get("operation") in (
+                None, "", "Mining and Workshop"
+            )
+        )
+    }
+
+    # Read the original Site Start Dates child table,
+    # matching the existing get_today_snapshot logic.
+    ssd = frappe.get_single("Site Start Dates")
+
+    complex_by_site = {}
+    color_by_site = {}
+    company_colour = (
+        ssd.get("company_colour") or ""
+    ).strip()
+
+    for row in ssd.get("site_and_start_date", []):
+        site = row.get("site")
+        if not site or site not in sites:
+            continue
+
+        complex_by_site[site] = (
+            "Workshop"
+            if row.get("operation") == "Workshop"
+            else (row.get("complex") or "Other")
+        )
+        color_by_site[site] = (
+            row.get("color") or ""
+        ).strip()
+
+    if "Company" in by_site:
+        complex_by_site.setdefault("Company", "Company")
+        if company_colour:
+            color_by_site["Company"] = company_colour
+
+    for site in sites:
+        complex_by_site.setdefault(site, "Other")
+        color_by_site.setdefault(site, "")
+
+    return {
+        "today": selected_date.strftime("%Y-%m-%d"),
+        "rows": by_site,
+        "complex_by_site": complex_by_site,
+        "color_by_site": color_by_site,
+        "company_colour": company_colour,
+        "sites": sites,
+        "site_order": [
+            site for site in complex_by_site
+            if site in sites
+        ],
+    }
+# SAFETY DASHBOARD FILTERS END
