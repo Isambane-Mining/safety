@@ -21,10 +21,10 @@ frappe.query_reports["Monthly SHE Performance"] = (() => {
         "Workforce"
     ]);
 
-    const totalColours = {
-        "Total Injuries": "#a7c8e8",
-        "Cumm Total Injuries": "#d1d5db",
-        "Total PDI": "#d1d5db"
+    const totalClasses = {
+        "Total Injuries": "she-total-injuries",
+        "Cumm Total Injuries": "she-total-other",
+        "Total PDI": "she-total-other"
     };
 
     return {
@@ -75,28 +75,15 @@ frappe.query_reports["Monthly SHE Performance"] = (() => {
 
             // Bold total-row names without recolouring the label.
             if (column.fieldname === "category") {
-                if (totalColours[category]) {
+                if (totalClasses[category]) {
                     return `<strong>${display}</strong>`;
                 }
                 return display;
             }
 
             // Match the original Excel total-row cell shading.
-            if (isMonthlyColumn && totalColours[category]) {
-                return (
-                    '<div style="' +
-                    'display:block;' +
-                    'margin:-6px -10px;' +
-                    'padding:6px 10px;' +
-                    'min-height:26px;' +
-                    'box-sizing:border-box;' +
-                    'font-weight:700;' +
-                    'background-color:' +
-                    totalColours[category] +
-                    ';">' +
-                    display +
-                    '</div>'
-                );
+            if (isMonthlyColumn && totalClasses[category]) {
+                return `<div class="she-total ${totalClasses[category]}">${display}</div>`;
             }
 
             return display;

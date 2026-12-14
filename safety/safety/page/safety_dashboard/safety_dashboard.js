@@ -5,8 +5,6 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
     single_column: true
   });
 
-  inject_css(wrapper);
-
   const root = document.createElement("div");
   root.className = "isd-wrap hod-performance-dashboard isd-safety-presentation";
   page.main[0].appendChild(root);
@@ -79,47 +77,6 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
         operationFilter.get_value() ||
         "Mining and Workshop"
     };
-  }
-
-  function applyKpiFillStyling(rootEl) {
-    if (!rootEl) return;
-
-    const kpiTiles = rootEl.querySelectorAll(".isd-kpi");
-
-    kpiTiles.forEach(tile => {
-      const styles = window.getComputedStyle(tile);
-      const topColor = styles.borderTopColor;
-
-      if (!topColor || topColor === "rgba(0, 0, 0, 0)") return;
-
-      tile.style.background = topColor;
-      tile.style.backgroundImage = "none";
-      tile.style.borderColor = topColor;
-      tile.style.boxShadow =
-        "inset 0 1px 0 rgba(255,255,255,0.12), 0 4px 10px rgba(0,0,0,0.12)";
-
-      tile.querySelectorAll(".isd-kpi-label, .isd-kpi-val").forEach(el => {
-        el.style.color = "#ffffff";
-      });
-    });
-  }
-
-  function applySafeTileFillStyling(rootEl) {
-    if (!rootEl) return;
-
-    const safeTiles = rootEl.querySelectorAll(".isd-safe-tile");
-
-    safeTiles.forEach(tile => {
-      tile.style.background = "#3b82f6";
-      tile.style.backgroundImage = "none";
-      tile.style.borderColor = "#3b82f6";
-      tile.style.boxShadow =
-        "inset 0 1px 0 rgba(255,255,255,0.12), 0 4px 10px rgba(0,0,0,0.12)";
-
-      tile.querySelectorAll(".isd-safe-h, .isd-safe-v").forEach(el => {
-        el.style.color = "#ffffff";
-      });
-    });
   }
 
   // SAFETY DASHBOARD FILTERS END
@@ -302,18 +259,18 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
       legend.className = "isd-complex-legend";
 
       const legendItems = [
-        ["#3b82f6", __("Informational")],
-        ["#22c55e", __("Within Target")],
-        ["#ef4444", __("Above Target")]
+        ["neutral", __("Informational")],
+        ["good", __("Within Target")],
+        ["bad", __("Above Target")]
       ];
 
-      legendItems.forEach(([colour, label]) => {
+      legendItems.forEach(([tone, label]) => {
         const item = document.createElement("span");
         item.className = "isd-complex-legend-item";
 
         const dot = document.createElement("span");
         dot.className = "isd-complex-legend-dot";
-        dot.style.backgroundColor = colour;
+        dot.classList.add("isd-kpi--" + tone);
 
         const text = document.createElement("span");
         text.textContent = label;
@@ -357,9 +314,7 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
 
         const sitePanel = document.createElement("div");
         sitePanel.className = "isd-site-with-ltifr";
-        sitePanel.style.cssText =
-          "min-width:0;display:flex;" +
-          "flex-direction:column;gap:12px;";
+        sitePanel.classList.add("isd-site-stack");
 
         sitePanel.appendChild(
           render_site_card(site, row, siteColor)
@@ -375,8 +330,6 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
 
     root.appendChild(siteContainer);
 
-    applyKpiFillStyling(root);
-    applySafeTileFillStyling(root);
     };
 
     // SAFETY COMBINED OVERVIEW THREE SECTIONS V1
@@ -444,7 +397,7 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
 
         const cards = document.createElement("div");
         cards.className = "isd-presentation-site-grid";
-        cards.style.gridTemplateColumns = "minmax(0,1fr)";
+        cards.classList.add("isd-single-column");
 
         const card = render_site_card(
           "Mining and Workshop",
@@ -452,47 +405,12 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
           companyColor
         );
 
-        card.style.width = "100%";
-
-        // SAFETY COMBINED KPI TITLE LEFT ALIGN V1
-        // Only change the Mining and Workshop card heading.
-        const combinedTitleBar = card.querySelector(
-          ".isd-sitebar"
-        );
-
-        const combinedTitle = card.querySelector(
-          ".isd-site-name"
-        );
-
-        if (combinedTitleBar) {
-          combinedTitleBar.style.setProperty(
-            "justify-content", "flex-start", "important"
-          );
-        }
-
-        if (combinedTitle) {
-          combinedTitle.style.setProperty(
-            "text-align", "left", "important"
-          );
-          combinedTitle.style.setProperty(
-            "width", "100%", "important"
-          );
-          combinedTitle.style.setProperty(
-            "padding-left", "14px", "important"
-          );
-          combinedTitle.style.setProperty(
-            "box-sizing", "border-box", "important"
-          );
-        }
-        // END SAFETY COMBINED KPI TITLE LEFT ALIGN V1
-
+        card.classList.add("isd-combined-card");
         cards.appendChild(card);
         section.appendChild(cards);
         siteContainer.appendChild(section);
         root.appendChild(siteContainer);
 
-        applyKpiFillStyling(root);
-        applySafeTileFillStyling(root);
       } else if (selectedSummary === "Safety Overview") {
         renderSiteCards();
       }
@@ -539,52 +457,32 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
           missingSites.forEach(site => {
             const panel = document.createElement("div");
             panel.className = "isd-site-with-ltifr";
-            panel.style.cssText =
-              "min-width:0;display:flex;" +
-              "flex-direction:column;gap:12px;";
-
+            panel.classList.add("isd-site-stack");
 
             // SAFETY WORKSHOP MISSING DATA KPI V1
             // These sites have no configured safe-day start date.
             // Do not convert unavailable calculations into zero.
             const card = document.createElement("div");
             card.className = "isd-workshop-overview-card";
-            card.style.cssText =
-              "padding:8px;border:1px solid #d7e3f0;" +
-              "border-radius:8px;background:#f5f9ff;" +
-              "display:flex;flex-direction:column;gap:7px;";
+            card.classList.add("isd-workshop-card");
 
             const title = document.createElement("div");
             title.textContent = site;
-            title.style.cssText =
-              "background:#07547c;color:#fff;" +
-              "padding:9px;border-radius:5px;" +
-              "text-align:left;padding-left:18px;font-weight:700;";
+            title.classList.add("isd-workshop-title");
 
             card.appendChild(title);
 
-            const addTile = (parent, label, value, color) => {
+            const addTile = (parent, label, value) => {
               const tile = document.createElement("div");
-              tile.style.cssText =
-                "min-width:0;min-height:55px;" +
-                "background:" + color + ";" +
-                "border-radius:6px;padding:8px 4px;" +
-                "color:white;text-align:left;padding-left:18px;" +
-                "display:flex;flex-direction:column;" +
-                "align-items:flex-start;justify-content:flex-start;padding-left:18px;" +
-                "gap:5px;";
+              tile.classList.add("isd-missing-tile");
 
               const labelEl = document.createElement("div");
               labelEl.textContent = label;
-              labelEl.style.cssText =
-                "font-size:9px;font-weight:700;" +
-                "line-height:1.2;";
+              labelEl.classList.add("isd-missing-label");
 
               const valueEl = document.createElement("div");
               valueEl.textContent = value;
-              valueEl.style.cssText =
-                "font-size:14px;font-weight:700;" +
-                "overflow-wrap:anywhere;line-height:1.2;";
+              valueEl.classList.add("isd-missing-value");
 
               tile.appendChild(labelEl);
               tile.appendChild(valueEl);
@@ -592,46 +490,38 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
             };
 
             const firstRow = document.createElement("div");
-            firstRow.style.cssText =
-              "display:grid;grid-template-columns:" +
-              "repeat(3,minmax(0,1fr));gap:5px;";
+            firstRow.classList.add("isd-metrics-row");
 
             addTile(firstRow, "LTIFR TARGET",
-              __("Missing Data"), "#3b82f6");
+              __("Missing Data"));
             addTile(firstRow, "LTIFR ACTUAL",
-              __("Missing Data"), "#3b82f6");
+              __("Missing Data"));
             addTile(firstRow, "SCRATCH FREE DAYS",
-              __("Missing Data"), "#3b82f6");
+              __("Missing Data"));
 
             card.appendChild(firstRow);
 
             const heading = document.createElement("div");
             heading.textContent = __("SAFE DAYS");
-            heading.style.cssText =
-              "text-align:left;padding-left:18px;font-size:9px;" +
-              "letter-spacing:2px;font-weight:700;" +
-              "color:#07547c;padding:3px 0;";
+            heading.classList.add("isd-days-heading");
 
             card.appendChild(heading);
 
             const secondRow = document.createElement("div");
-            secondRow.style.cssText =
-              "display:grid;grid-template-columns:" +
-              "repeat(4,minmax(0,1fr));gap:5px;";
+            secondRow.classList.add("isd-days-row");
 
             addTile(secondRow, "LTI",
-              __("Missing Data"), "#3b82f6");
+              __("Missing Data"));
             addTile(secondRow, "MTC",
-              __("Missing Data"), "#3b82f6");
+              __("Missing Data"));
             addTile(secondRow, "FA",
-              __("Missing Data"), "#3b82f6");
+              __("Missing Data"));
             addTile(secondRow, "Property Damage - TMM",
-              __("Missing Data"), "#3b82f6");
+              __("Missing Data"));
 
             card.appendChild(secondRow);
             panel.appendChild(card);
             // END SAFETY WORKSHOP MISSING DATA KPI V1
-
 
             cards.appendChild(panel);
             sitePanels.set(site, panel);
@@ -642,7 +532,6 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
         }
       }
       // END SAFETY WORKSHOP OVERVIEW PANELS V1
-
 
       // Shared Monthly SHE reporting results.
       const ltifrHoursFailed = !payload.she_metrics;
@@ -698,7 +587,6 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
           Number.isFinite(value)
         );
 
-
       const months = chartData.months || [];
       const labels = chartData.labels || [];
 
@@ -706,9 +594,7 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
       graphContainer.className = "isd-ltifr-graphs";
 
       if (combinedOverview) {
-        graphContainer.style.cssText =
-          "display:grid;grid-template-columns:" +
-          "minmax(0,1fr);width:100%;";
+        graphContainer.classList.add("isd-combined-graphs");
       }
 
       if (!months.length) {
@@ -796,40 +682,29 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
         const legend = document.createElement("div");
         legend.className = "isd-lti-graph-legend";
 
-        legend.style.cssText =
-          "display:flex;align-items:flex-start;justify-content:flex-start;padding-left:18px;" +
-          "flex-wrap:wrap;gap:18px;padding-top:12px;" +
-          "font-weight:600;font-size:12px;color:#234563;";
+        legend.classList.add("isd-graph-legend");
 
         const legendItems = [
           {
             label: __("Number of LTIs"),
-            color: "#3b82f6",
-            bar: true
+            kind: "count"
           },
           {
             label: __("LTIFR Actual"),
-            color: "#f97316",
-            bar: false
+            kind: "actual"
           },
           {
             label: __("LTIFR Target"),
-            color: "#808080",
-            bar: false
+            kind: "target"
           }
         ];
 
         legendItems.forEach(item => {
           const wrapper = document.createElement("span");
-          wrapper.style.cssText =
-            "display:inline-flex;align-items:flex-start;gap:7px;";
+          wrapper.classList.add("isd-legend-item");
 
           const swatch = document.createElement("span");
-          swatch.style.cssText = item.bar
-            ? "display:inline-block;width:12px;height:12px;" +
-              "background:" + item.color + ";border-radius:2px;"
-            : "display:inline-block;width:24px;height:3px;" +
-              "background:" + item.color + ";";
+          swatch.className = "isd-swatch isd-swatch-" + item.kind;
 
           const label = document.createElement("span");
           label.textContent = item.label;
@@ -841,9 +716,6 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
 
         section.appendChild(legend);
         section.appendChild(chartHost);
-
-
-
 
         if (selectedSummary === "Safety Overview") {
           const panel = sitePanels.get(site);
@@ -874,7 +746,7 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
             height: 300,
             animate: 0,
             valuesOverPoints: 1,
-            colors: ["#3b82f6"],
+            colors: [getComputedStyle(root).getPropertyValue("--isd-count").trim()],
             data: {
               labels: labels,
               datasets: [{
@@ -926,42 +798,29 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
           const ltifrScaleMax =
             Math.max(1, ...allTargets, ...allActualRates) * 1.2;
 
-          chartHost.style.position = "relative";
+          chartHost.classList.add("isd-chart-host");
 
           const targetOverlay = document.createElement("div");
           targetOverlay.className = "isd-in-chart-target-overlay";
-          targetOverlay.style.cssText =
-            "position:absolute;inset:0;" +
-            "pointer-events:none;z-index:3;";
+          targetOverlay.classList.add("isd-target-overlay");
 
           const targetLine = document.createElement("div");
-          targetLine.style.cssText =
-            "position:absolute;height:0;" +
-            "border-top:3px solid #808080;";
+          targetLine.classList.add("isd-target-line");
 
           const targetLabel = document.createElement("span");
           targetLabel.textContent =
             __("LTIFR Target") + ": " +
             targetValue.toFixed(2);
 
-          targetLabel.style.cssText =
-            "position:absolute;font-size:11px;" +
-            "font-weight:700;color:#606770;" +
-            "background:rgba(255,255,255,.94);" +
-            "padding:2px 5px;border-radius:3px;" +
-            "white-space:nowrap;";
+          targetLabel.classList.add("isd-target-label");
 
           const scaleTop = document.createElement("span");
           scaleTop.textContent = ltifrScaleMax.toFixed(2);
-          scaleTop.style.cssText =
-            "position:absolute;font-size:10px;" +
-            "color:#808080;white-space:nowrap;";
+          scaleTop.classList.add("isd-target-scale");
 
           const scaleBottom = document.createElement("span");
           scaleBottom.textContent = "0.00";
-          scaleBottom.style.cssText =
-            "position:absolute;font-size:10px;" +
-            "color:#808080;white-space:nowrap;";
+          scaleBottom.classList.add("isd-target-scale");
 
           targetOverlay.appendChild(targetLine);
           targetOverlay.appendChild(targetLabel);
@@ -1057,23 +916,19 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
               (bottom - top) -
               (targetValue === 0 ? 2 : 0);
 
-            targetLine.style.left = left + "px";
-            targetLine.style.top = targetY + "px";
-            targetLine.style.width = (right - left) + "px";
+            targetLine.style.setProperty("--isd-left", left + "px");
+            targetLine.style.setProperty("--isd-top", targetY + "px");
+            targetLine.style.setProperty("--isd-width", (right - left) + "px");
 
-            targetLabel.style.left =
-              Math.max(left, right - 125) + "px";
+            targetLabel.style.setProperty("--isd-left", Math.max(left, right - 125) + "px");
 
-            targetLabel.style.top =
-              Math.max(0, targetY - 23) + "px";
+            targetLabel.style.setProperty("--isd-top", Math.max(0, targetY - 23) + "px");
 
-            scaleTop.style.left =
-              Math.min(hostRect.width - 30, right + 9) + "px";
-            scaleTop.style.top = (top - 7) + "px";
+            scaleTop.style.setProperty("--isd-left", Math.min(hostRect.width - 30, right + 9) + "px");
+            scaleTop.style.setProperty("--isd-top", (top - 7) + "px");
 
-            scaleBottom.style.left =
-              Math.min(hostRect.width - 30, right + 9) + "px";
-            scaleBottom.style.top = (bottom - 7) + "px";
+            scaleBottom.style.setProperty("--isd-left", Math.min(hostRect.width - 30, right + 9) + "px");
+            scaleBottom.style.setProperty("--isd-top", (bottom - 7) + "px");
 
             if (!targetOverlay.isConnected) {
               chartHost.appendChild(targetOverlay);
@@ -1128,9 +983,7 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
         if (!hasActual) {
           const actualStatus = document.createElement("div");
           actualStatus.className = "isd-ltifr-actual-status";
-          actualStatus.style.cssText =
-            "text-align:left;padding-left:18px;padding:6px 8px;" +
-            "font-size:12px;color:#b45309;font-weight:600;";
+          actualStatus.classList.add("isd-actual-status");
 
           actualStatus.textContent = ltifrHoursFailed
             ? __("LTIFR Actual: N/A - SHE data unavailable.")
@@ -1144,11 +997,9 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
           const actualSvg = document.createElementNS(ns, "svg");
 
           actualSvg.classList.add("isd-ltifr-actual-overlay");
-          actualSvg.style.cssText =
-            "position:absolute;inset:0;width:100%;height:100%;" +
-            "pointer-events:none;z-index:4;overflow:visible;";
+          actualSvg.classList.add("isd-actual-overlay");
 
-          chartHost.style.position = "relative";
+          chartHost.classList.add("isd-chart-host");
 
           const drawActual = () => {
             const chartSvg = Array.from(
@@ -1259,8 +1110,6 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
                 line.setAttribute("y1", previous.y);
                 line.setAttribute("x2", px);
                 line.setAttribute("y2", py);
-                line.setAttribute("stroke", "#f97316");
-                line.setAttribute("stroke-width", "3");
                 actualSvg.appendChild(line);
               }
 
@@ -1268,7 +1117,6 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
               point.setAttribute("cx", px);
               point.setAttribute("cy", py);
               point.setAttribute("r", "3.5");
-              point.setAttribute("fill", "#f97316");
               actualSvg.appendChild(point);
 
               previous = {x: px, y: py};
@@ -1307,7 +1155,6 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
         }
         // SAFETY LTIFR ACTUAL V5 END
 
-
           // SAFETY LTI INTEGER AXIS AND LABEL CLEANUP V2
           // Hide fractional axis labels and zero bar value labels.
           // Never modify the actual incident counts.
@@ -1320,7 +1167,7 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
 
               if (label.classList.contains("data-point-value")) {
                 if (text === "0") {
-                  label.style.display = "none";
+                  label.classList.add("isd-hidden-tick");
                 }
                 return;
               }
@@ -1334,7 +1181,7 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
                 Number.isFinite(numeric) &&
                 !Number.isInteger(numeric)
               ) {
-                label.style.display = "none";
+                label.classList.add("isd-hidden-tick");
               }
             });
           };
@@ -1380,7 +1227,6 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
         root.appendChild(graphContainer);
       }
 
-
       if (combinedOverview) {
         // Authorized sites come from the protected
         // get_filtered_snapshot endpoint.
@@ -1396,50 +1242,6 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
 
           const blockTitle = document.createElement("h3");
           blockTitle.textContent = headingText.toUpperCase();
-
-          // SAFETY MATCH COMBINED SECTION HEADINGS V1
-          // Match the existing LTIFR Performance heading.
-          const ltifrHeading = root.querySelector(
-            ".isd-ltifr-graph-section > .hod-domain-heading"
-          );
-
-          const ltifrTitle = ltifrHeading?.querySelector("h3");
-
-          if (ltifrHeading) {
-            const style = window.getComputedStyle(ltifrHeading);
-
-            [
-              "backgroundColor",
-              "color",
-              "padding",
-              "minHeight",
-              "height",
-              "borderRadius",
-              "display",
-              "alignItems",
-              "justifyContent",
-              "margin",
-              "boxSizing"
-            ].forEach(prop => {
-              blockHeading.style[prop] = style[prop];
-            });
-          }
-
-          if (ltifrTitle) {
-            const style = window.getComputedStyle(ltifrTitle);
-
-            [
-              "fontSize",
-              "fontWeight",
-              "lineHeight",
-              "letterSpacing",
-              "color",
-              "margin",
-              "textTransform"
-            ].forEach(prop => {
-              blockTitle.style[prop] = style[prop];
-            });
-          }
 
           blockHeading.appendChild(blockTitle);
           block.appendChild(blockHeading);
@@ -1525,82 +1327,10 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
 
           root.appendChild(block);
 
-          // SAFETY MATCH DAYS VALUE FONT SIZE V1
-          // Match numeric values to the Days label size.
-          block.querySelectorAll(".isd-compact-table").forEach(table => {
-            const daysCell = table.querySelector(
-              ".isd-compact-metric-label"
-            );
-
-            if (!daysCell) return;
-
-            const daysSize =
-              window.getComputedStyle(daysCell).fontSize;
-
-            table.querySelectorAll(
-              ".isd-compact-value"
-            ).forEach(cell => {
-              cell.style.fontSize = daysSize;
-            });
-          });
-          // END SAFETY MATCH DAYS VALUE FONT SIZE V1
         };
 
         appendMetricTable("LTI Free Days", "lti_free_days");
         appendMetricTable("Scratch Free Days", "tif_days");
-
-
-        // SAFETY COMBINED KPI FONT SIZE V2
-        // Only style the combined Mining and Workshop KPI card.
-        const combinedCard = root.querySelector(
-          ".isd-presentation-sites .isd-card"
-        );
-
-        if (combinedCard) {
-          // SAFETY COMBINED SAFE DAYS HEADING V1
-          const safeDaysHeading = combinedCard.querySelector(
-            ".isd-safe-title"
-          );
-
-          if (safeDaysHeading) {
-            safeDaysHeading.style.setProperty(
-              "font-size", "14px", "important"
-            );
-            safeDaysHeading.style.setProperty(
-              "font-weight", "700", "important"
-            );
-            safeDaysHeading.style.setProperty(
-              "color", "#000000", "important"
-            );
-            safeDaysHeading.style.setProperty(
-              "text-align", "center", "important"
-            );
-          }
-          // END SAFETY COMBINED SAFE DAYS HEADING V1
-
-          combinedCard.querySelectorAll(
-            ".isd-kpi-label, .isd-safe-h"
-          ).forEach(label => {
-            label.style.setProperty(
-              "font-size", "12px", "important"
-            );
-            label.style.setProperty(
-              "color", "#000000", "important"
-            );
-          });
-
-          combinedCard.querySelectorAll(
-            ".isd-kpi-val, .isd-safe-v"
-          ).forEach(value => {
-            value.style.setProperty(
-              "font-size", "14px", "important"
-            );
-            value.style.setProperty(
-              "color", "#000000", "important"
-            );
-          });
-        }
-        // END SAFETY COMBINED KPI FONT SIZE V2
 
       }
 
@@ -1696,33 +1426,6 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
 
       root.appendChild(container);
 
-      // SAFETY STANDALONE DAYS FONT MATCH V1
-      // Apply after the table is connected to the page.
-      container.querySelectorAll(
-        ".isd-compact-table"
-      ).forEach(table => {
-        const daysCell = table.querySelector(
-          ".isd-compact-metric-label"
-        );
-
-        if (!daysCell) return;
-
-        const fontSize =
-          window.getComputedStyle(daysCell).fontSize;
-
-        table.querySelectorAll(
-          ".isd-compact-value"
-        ).forEach(cell => {
-          cell.style.setProperty(
-            "font-size", fontSize, "important"
-          );
-          cell.style.setProperty(
-            "color", "#000000", "important"
-          );
-        });
-      });
-      // END SAFETY STANDALONE DAYS FONT MATCH V1
-
       // Compact summaries replace individual site cards.
       return;
     }
@@ -1746,7 +1449,6 @@ frappe.pages["safety-dashboard"].on_page_load = function (wrapper) {
   }
 };
 
-
 // ---------------------------
 // Rendering helpers
 // ---------------------------
@@ -1767,8 +1469,9 @@ function render_company_card(row, companyColor) {
   const card = document.createElement("div");
   card.className = "isd-card isd-company";
 
-  const accent = (companyColor && is_valid_hex(companyColor)) ? companyColor : "#ef4444";
-  card.style.borderTopColor = accent;
+  if (companyColor && is_valid_hex(companyColor)) {
+    card.style.setProperty("--isd-accent", companyColor);
+  }
 
   const ltifrTarget = row?.ltifr_target ?? "";
   const ltifrActual = (row?.ltifr ?? "—");
@@ -1796,8 +1499,9 @@ function render_site_card(site, row, siteColor) {
   const card = document.createElement("div");
   card.className = "isd-card isd-safety-3d-card";
 
-  const accent = (siteColor && is_valid_hex(siteColor)) ? siteColor : "#3b82f6";
-  card.style.borderTopColor = accent;
+  if (siteColor && is_valid_hex(siteColor)) {
+    card.style.setProperty("--isd-accent", siteColor);
+  }
 
   const ltifrTarget = row?.ltifr_target ?? "";
   const ltifrActual = (row?.ltifr ?? "—");
@@ -1884,7 +1588,6 @@ function is_valid_hex(s) {
   return /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/.test(s);
 }
 
-
 // ---------------------------
 // PNG export (html2canvas)
 // ---------------------------
@@ -1911,8 +1614,7 @@ async function export_png(root) {
   // controls the canvas's own base fill, it doesn't override a background
   // the captured element itself sets. So the page background is dropped for
   // the duration of the capture only, then restored.
-  const previousBackground = root.style.background;
-  root.style.background = "transparent";
+  root.classList.add("isd-exporting");
 
   try {
     await ensure_html2canvas();
@@ -1936,10 +1638,9 @@ async function export_png(root) {
   } catch (error) {
     frappe.msgprint({ title: __("Export failed"), message: error.message, indicator: "red" });
   } finally {
-    root.style.background = previousBackground;
+    root.classList.remove("isd-exporting");
   }
 }
-
 
 // ---------------------------
 // Excel export
@@ -1955,721 +1656,6 @@ function export_excel(filters = {}) {
   window.open(url, "_blank");
 }
 
-
 // ---------------------------
 // CSS Injection
 // ---------------------------
-function inject_css(wrapper) {
-  const style = document.createElement("style");
-  style.textContent = `
-    :root{
-      --isd-page-bg: #f5f2f2;
-      --isd-ink: #172033;
-      --isd-muted: #64748b;
-      --isd-border: #d7dee8;
-      --isd-tile-bg: #f8fafc;
-      --isd-radius: 10px;
-    }
-
-    .isd-wrap, .isd-wrap * {
-      font-family: "Segoe UI", Inter, Roboto, Arial, system-ui, -apple-system;
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
-      text-rendering: geometricPrecision;
-      box-sizing: border-box;
-    }
-
-    .isd-wrap { padding: 16px; background: var(--isd-page-bg); }
-
-    .isd-loading { padding: 12px; font-weight: 700; text-align: center; color: var(--isd-ink); font-size: 13px; }
-
-    .isd-top { display: flex; justify-content: center; margin-bottom: 12px; }
-
-    .isd-grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1px 1fr;
-      gap: 14px;
-      align-items: start;
-    }
-    .isd-grid-2.isd-no-divider { grid-template-columns: 1fr; }
-    .isd-grid-2.isd-no-divider .isd-divider { display: none; }
-
-    .isd-divider { width: 1px; background: var(--isd-border); height: 100%; margin: 0 auto; }
-
-    .isd-col { display: grid; gap: 14px; }
-
-    .isd-heading {
-      text-align: center;
-      font-weight: 800;
-      letter-spacing: .08em;
-      color: var(--isd-muted);
-      margin: 4px 0 -2px;
-      font-size: 12px;
-      text-transform: uppercase;
-    }
-
-    .isd-card {
-      background: #ffffff;
-      border: 1px solid var(--isd-border);
-      border-top: 4px solid #3b82f6;
-      padding: 12px;
-      border-radius: var(--isd-radius);
-      box-shadow: 0 1px 2px rgba(23, 32, 51, 0.06);
-    }
-
-    .isd-card.isd-company { border-top-width: 6px; }
-
-    .isd-card, .isd-card * { text-align: center; }
-
-    .isd-card-inner { display: grid; gap: 8px; }
-
-    .isd-sitebar { display: grid; gap: 2px; }
-
-    .isd-eyebrow {
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-      color: var(--isd-muted);
-    }
-
-    .isd-site-name{
-      font-weight: 800;
-      font-size: 16px;
-      color: var(--isd-ink);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .isd-company .isd-site-name { font-size: 19px; }
-
-    .isd-kpi-row {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(120px, 1fr));
-      gap: 8px;
-      margin: 0;
-    }
-
-    .isd-kpi {
-      background: var(--isd-tile-bg);
-      border: 1px solid var(--isd-border);
-      border-top: 3px solid #3b82f6;
-      padding: 7px 6px;
-      border-radius: 8px;
-      overflow: hidden;
-    }
-
-    .isd-kpi--neutral { border-top-color: #3b82f6; }
-    .isd-kpi--good { border-top-color: #22c55e; }
-    .isd-kpi--bad { border-top-color: #ef4444; }
-
-    .isd-kpi-label {
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: .04em;
-      text-transform: uppercase;
-      color: var(--isd-muted);
-      margin-bottom: 4px;
-      line-height: 1.15;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .isd-kpi-val {
-      font-size: 17px;
-      font-weight: 800;
-      color: var(--isd-ink);
-    }
-
-    .isd-safe-title {
-      width: fit-content;
-      margin: 2px auto 0;
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-      color: var(--isd-muted);
-    }
-
-    .isd-safe-row {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-    }
-
-    .isd-safe-tile {
-      background: var(--isd-tile-bg);
-      border: 1px solid var(--isd-border);
-      border-radius: 8px;
-      padding: 6px 4px;
-      min-width: 0;
-    }
-
-    .isd-safe-h {
-      font-size: 10px;
-      font-weight: 700;
-      color: var(--isd-muted);
-      white-space: normal;
-      word-break: break-word;
-      overflow-wrap: anywhere;
-      line-height: 1.15;
-      min-height: 26px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .isd-safe-v {
-      font-size: 15px;
-      font-weight: 800;
-      color: var(--isd-ink);
-      margin-top: 2px;
-    }
-
-    @media (max-width: 1200px) {
-      .isd-grid-2 { grid-template-columns: 1fr; }
-      .isd-divider { display: none; }
-      .isd-kpi-row { grid-template-columns: 1fr; }
-      .isd-safe-row { grid-template-columns: 1fr; }
-    }
-
-    /* SAFETY PRESENTATION STYLING START */
-    .isd-wrap.isd-safety-presentation {
-      padding: 0;
-      background: #ffffff;
-      max-width: 2000px;
-      margin: 0 auto 18px;
-    }
-
-    .isd-safety-presentation .hod-brand {
-      display: flex;
-      align-items: center;
-      gap: 28px;
-      min-height: 70px;
-      padding: 6px 16px;
-    }
-
-    .isd-safety-presentation .hod-brand img {
-      width: 180px;
-      height: auto;
-      max-width: none;
-      object-fit: contain;
-      flex: 0 0 auto;
-    }
-
-    .isd-safety-presentation .hod-brand h2 {
-      flex: 1;
-      text-align: center;
-    }
-
-    .isd-safety-presentation .hod-period {
-      padding: 8px 14px;
-      background: #f8fafc;
-      border-bottom: 1px solid #dce5ee;
-    }
-
-    .isd-safety-presentation .isd-presentation-company,
-    .isd-safety-presentation .isd-presentation-sites {
-      padding: 8px 12px;
-    }
-
-    .isd-safety-presentation .isd-presentation-company,
-    .isd-safety-presentation .isd-presentation-section {
-      min-width: 0;
-    }
-
-    .isd-safety-presentation .isd-presentation-company {
-      margin-bottom: 4px;
-    }
-
-    .isd-safety-presentation .hod-domain-heading {
-      min-height: 36px;
-      padding: 7px 10px;
-      border-radius: 3px;
-      margin-bottom: 6px;
-    }
-
-    .isd-safety-presentation .hod-domain-heading h3 {
-      font-size: 13px;
-      line-height: 1.2;
-      margin: 0;
-      color: #ffffff;
-    }
-
-    .isd-safety-presentation .isd-presentation-sites {
-      display: grid;
-      gap: 10px;
-    }
-
-    .isd-safety-presentation .isd-presentation-site-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-    }
-
-    .isd-safety-presentation .isd-card {
-      min-width: 0;
-      padding: 8px;
-      border-radius: 4px;
-      box-shadow: none;
-    }
-
-    .isd-safety-presentation .isd-card-inner {
-      gap: 5px;
-    }
-
-    .isd-safety-presentation .isd-company {
-      border-top-width: 4px;
-    }
-
-    .isd-safety-presentation .isd-sitebar {
-      background: #eaf1f7;
-      padding: 5px;
-      border-radius: 3px;
-    }
-
-    .isd-safety-presentation .isd-site-name {
-      font-size: 13px;
-    }
-
-    .isd-safety-presentation .isd-company .isd-site-name {
-      font-size: 15px;
-    }
-
-    .isd-safety-presentation .isd-kpi-row {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 5px;
-    }
-
-    .isd-safety-presentation .isd-kpi {
-      padding: 5px 4px;
-      border-radius: 3px;
-    }
-
-    .isd-safety-presentation .isd-kpi-label {
-      font-size: 9px;
-    }
-
-    .isd-safety-presentation .isd-kpi-val {
-      font-size: 15px;
-    }
-
-    .isd-safety-presentation .isd-safe-row {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 5px;
-    }
-
-    .isd-safety-presentation .isd-safe-tile {
-      padding: 5px 3px;
-      border-radius: 3px;
-    }
-
-    .isd-safety-presentation .isd-safe-h {
-      font-size: 9px;
-      min-height: 23px;
-    }
-
-    .isd-safety-presentation .isd-safe-v {
-      font-size: 14px;
-    }
-
-    @media (max-width: 900px) {
-      .isd-safety-presentation .isd-presentation-site-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .isd-safety-presentation .hod-brand {
-        gap: 10px;
-        padding: 10px;
-      }
-
-      .isd-safety-presentation .hod-brand img {
-        width: 120px;
-        height: auto;
-      }
-
-      .isd-safety-presentation .hod-brand h2 {
-        font-size: 17px;
-      }
-    }
-
-    @media (max-width: 480px) {
-      .isd-safety-presentation .isd-safe-row {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    /* SAFETY 3D SITE CARD START */
-
-    .isd-safety-presentation .isd-card.isd-safety-3d-card {
-      background: linear-gradient(145deg, #ffffff, #edf4fb);
-      border: 1px solid #cfdfec;
-      border-top: 3px solid #438ad2;
-      border-radius: 12px;
-      padding: 11px;
-      box-shadow:
-        0 5px 15px rgba(18, 55, 91, 0.11),
-        0 2px 4px rgba(18, 55, 91, 0.05);
-      transition: transform .2s ease, box-shadow .2s ease;
-    }
-
-    .isd-safety-presentation .isd-card.isd-safety-3d-card:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 10px 24px rgba(18, 55, 91, 0.16);
-    }
-
-    .isd-safety-presentation .isd-safety-3d-card .isd-sitebar {
-      background: linear-gradient(110deg, #073a64, #09689e);
-      border: 1px solid #075582;
-      border-radius: 7px;
-      padding: 10px 8px;
-      box-shadow: 0 3px 7px rgba(7, 58, 100, 0.18);
-    }
-
-    .isd-safety-presentation .isd-safety-3d-card .isd-site-name {
-      color: #ffffff;
-      font-size: 15px;
-      font-weight: 800;
-      letter-spacing: .03em;
-      white-space: normal;
-    }
-
-    .isd-safety-presentation .isd-safety-3d-card .isd-kpi {
-      background: linear-gradient(155deg, #ffffff, #f0f6fc);
-      border-radius: 8px;
-      padding: 11px 5px;
-      box-shadow: 0 3px 7px rgba(16, 51, 86, .09);
-    }
-
-    .isd-safety-presentation .isd-safety-3d-card .isd-kpi-label {
-      color: #476888;
-      font-size: 9px;
-      white-space: normal;
-      text-overflow: clip;
-    }
-
-    .isd-safety-presentation .isd-safety-3d-card .isd-kpi-val {
-      font-size: 21px;
-      font-weight: 800;
-      color: #093b66;
-    }
-
-    .isd-safety-presentation .isd-safety-3d-card .isd-safe-title {
-      color: #315b80;
-      font-size: 10px;
-      font-weight: 800;
-      margin: 7px auto 5px;
-      letter-spacing: .12em;
-    }
-
-    .isd-safety-presentation .isd-safety-3d-card .isd-safe-tile {
-      background: linear-gradient(145deg, #ffffff, #edf5fc);
-      border: 1px solid #d5e3ef;
-      border-radius: 8px;
-      padding: 9px 4px;
-      box-shadow: 0 2px 6px rgba(18, 55, 91, .08);
-    }
-
-    .isd-safety-presentation .isd-safety-3d-card .isd-safe-h {
-      color: #56718b;
-      font-size: 9px;
-    }
-
-    .isd-safety-presentation .isd-safety-3d-card .isd-safe-v {
-      font-size: 18px;
-      font-weight: 800;
-      color: #093b66;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .isd-safety-presentation .isd-safety-3d-card {
-        transition: none;
-      }
-
-      .isd-safety-presentation .isd-safety-3d-card:hover {
-        transform: none;
-      }
-    }
-
-    /* SAFETY 3D SITE CARD END */
-
-
-    /* SAFETY COMPLEX HEADING AND LEGEND START */
-
-    .isd-safety-presentation
-    .isd-presentation-section > .hod-domain-heading {
-      min-height: 48px;
-      padding: 10px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      background: linear-gradient(
-        110deg,
-        #075985,
-        #03466d
-      );
-    }
-
-    .isd-safety-presentation
-    .isd-presentation-section > .hod-domain-heading h3 {
-      font-size: 17px;
-      font-weight: 800;
-      letter-spacing: 0.03em;
-      color: #ffffff;
-      margin: 0;
-    }
-
-    .isd-safety-presentation .isd-complex-legend {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      flex-wrap: wrap;
-      gap: 16px;
-    }
-
-    .isd-safety-presentation .isd-complex-legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      color: #ffffff;
-      font-size: 11px;
-      font-weight: 600;
-      white-space: nowrap;
-    }
-
-    .isd-safety-presentation .isd-complex-legend-dot {
-      display: inline-block;
-      width: 11px;
-      height: 11px;
-      border-radius: 3px;
-      border: 1px solid rgba(255,255,255,0.6);
-      flex-shrink: 0;
-    }
-
-    @media (max-width: 800px) {
-      .isd-safety-presentation
-      .isd-presentation-section > .hod-domain-heading {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-
-      .isd-safety-presentation .isd-complex-legend {
-        justify-content: flex-start;
-        gap: 10px;
-      }
-    }
-
-    /* SAFETY COMPLEX HEADING AND LEGEND END */
-
-
-    /* SAFETY COMPACT SUMMARY STYLING START */
-
-    .isd-safety-presentation .isd-compact-summary {
-      display: grid;
-      gap: 12px;
-      padding: 12px;
-    }
-
-    .isd-safety-presentation .isd-compact-summary-section {
-      min-width: 0;
-    }
-
-    .isd-safety-presentation
-    .isd-compact-summary-section > .hod-domain-heading {
-      min-height: 44px;
-      padding: 10px 15px;
-      margin-bottom: 6px;
-      background: linear-gradient(110deg, #075985, #03466d);
-      border-radius: 5px;
-    }
-
-    .isd-safety-presentation
-    .isd-compact-summary-section > .hod-domain-heading h3 {
-      font-size: 17px;
-      font-weight: 800;
-      color: white;
-      margin: 0;
-    }
-
-    .isd-safety-presentation .isd-compact-table-scroll {
-      overflow-x: auto;
-      border: 1px solid #d7e3ef;
-      border-radius: 8px;
-      background: white;
-      box-shadow: 0 4px 12px rgba(18,55,91,0.08);
-    }
-
-    .isd-safety-presentation .isd-compact-table {
-      width: 100%;
-      border-collapse: separate;
-      border-spacing: 0;
-      table-layout: fixed;
-      font-family: Arial, sans-serif;
-    }
-
-    .isd-safety-presentation .isd-compact-table th,
-    .isd-safety-presentation .isd-compact-table td {
-      padding: 13px 10px;
-      text-align: center;
-      vertical-align: middle;
-      border-right: 1px solid #d7e3ef;
-      overflow-wrap: break-word;
-    }
-
-    .isd-safety-presentation .isd-compact-table th:last-child,
-    .isd-safety-presentation .isd-compact-table td:last-child {
-      border-right: none;
-    }
-
-    .isd-safety-presentation .isd-compact-table th {
-      background: #eef4fa;
-      border-bottom: 3px solid #3b82f6;
-      color: #153c61;
-      font-size: 12px;
-      font-weight: 800;
-    }
-
-    .isd-safety-presentation .isd-compact-metric-heading {
-      color: #075985;
-    }
-
-    .isd-safety-presentation .isd-compact-table td {
-      background: linear-gradient(145deg, #ffffff, #eaf3fd);
-    }
-
-    .isd-safety-presentation .isd-compact-value {
-      color: #093b66;
-      font-size: 22px;
-      font-weight: 800;
-    }
-
-    .isd-safety-presentation .isd-compact-metric-label {
-      font-size: 12px;
-      font-weight: 700;
-      color: #315b80;
-    }
-
-    @media (max-width: 900px) {
-      .isd-safety-presentation .isd-compact-table {
-        min-width: 640px;
-      }
-    }
-
-    /* SAFETY COMPACT SUMMARY STYLING END */
-
-
-    /* SAFETY LTIFR GRAPH STYLING START */
-
-    .isd-safety-presentation .isd-ltifr-graphs {
-      display: grid;
-      gap: 16px;
-      padding: 12px;
-    }
-
-    .isd-safety-presentation .isd-ltifr-graph-section {
-      min-width: 0;
-      padding: 12px;
-      background: #ffffff;
-      border: 1px solid #d7e3ef;
-      border-radius: 10px;
-      box-shadow: 0 5px 15px rgba(18, 55, 91, 0.09);
-    }
-
-    .isd-safety-presentation
-    .isd-ltifr-graph-section > .hod-domain-heading {
-      min-height: 48px;
-      padding: 10px 16px;
-      margin-bottom: 12px;
-      background: linear-gradient(110deg, #075985, #03466d);
-    }
-
-    .isd-safety-presentation
-    .isd-ltifr-graph-section > .hod-domain-heading h3 {
-      color: #ffffff;
-      font-size: 17px;
-      font-weight: 800;
-      margin: 0;
-    }
-
-    .isd-safety-presentation .isd-ltifr-graph-summary {
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding: 10px 12px;
-      background: #eef5fc;
-      color: #153c61;
-      border-radius: 6px;
-      font-size: 12px;
-    }
-
-    .isd-safety-presentation .isd-ltifr-graph-summary strong {
-      font-size: 15px;
-      color: #075985;
-    }
-
-    .isd-safety-presentation .isd-ltifr-chart-host {
-      min-height: 300px;
-      width: 100%;
-      margin-top: 12px;
-    }
-
-    .isd-safety-presentation .isd-ltifr-data-note {
-      padding: 9px 12px;
-      margin-top: 8px;
-      background: #fff8e6;
-      border-left: 3px solid #e5a100;
-      color: #785500;
-      font-size: 12px;
-      line-height: 1.4;
-    }
-
-
-    /* SAFETY INDIVIDUAL SITE GRID V2 */
-
-    .isd-safety-presentation .isd-ltifr-graphs {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-    }
-
-    .isd-safety-presentation .isd-ltifr-complex-heading {
-      grid-column: 1 / -1;
-      margin-top: 12px;
-      margin-bottom: 0;
-      padding: 14px 18px;
-      background: linear-gradient(110deg, #075985, #03466d);
-      border-radius: 7px;
-    }
-
-    .isd-safety-presentation .isd-ltifr-complex-heading h3 {
-      margin: 0;
-      color: #ffffff;
-      font-weight: 800;
-      font-size: 20px;
-    }
-
-    .isd-safety-presentation .isd-ltifr-graph-section {
-      min-width: 0;
-      width: 100%;
-    }
-
-    @media (max-width: 900px) {
-      .isd-safety-presentation .isd-ltifr-graphs {
-        grid-template-columns: minmax(0, 1fr);
-      }
-    }
-
-    /* END SAFETY INDIVIDUAL SITE GRID V2 */
-
-/* SAFETY LTIFR GRAPH STYLING END */
-
-    /* SAFETY PRESENTATION STYLING END */
-  `;
-  wrapper.appendChild(style);
-}

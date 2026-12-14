@@ -49,16 +49,27 @@ def execute():
         FROM `tabMonthly SHE Data`
         GROUP BY site, reporting_month
         HAVING COUNT(*) > 1
-        LIMIT 1
+        ORDER BY site, reporting_month
         """,
         as_dict=True,
     )
 
     if duplicates:
-        frappe.throw(
-            "Duplicate Monthly SHE site/month records exist. "
-            "Resolve duplicates before migration."
+        # Keep all originals. Staff must reconcile the source records before
+        # retrying this step. Frappe records a returned patch as completed.
+        details = "\n".join(
+            f"{row.site} | {row.reporting_month} | {row.total} records"
+            for row in duplicates
         )
+        message = (
+            "Monthly SHE unique index deferred. Review these duplicate groups "
+            "without deleting verified data. Once resolved, run bench --site "
+            f"{frappe.local.site} execute safety.patches.add_monthly_she_site_month_unique.execute"
+            f"\n{details}"
+        )
+        print(message)
+        frappe.log_error(title="Monthly SHE duplicates need review", message=message)
+        return
 
     frappe.db.add_unique(
         DOCTYPE,

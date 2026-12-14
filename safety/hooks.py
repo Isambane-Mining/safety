@@ -11,7 +11,11 @@ required_apps = [
 source_link = "http://github.com/buff0k/safety"
 app_logo_url = "/assets/safety/images/is-logo.png"
 app_home = "/desk/safety"
-app_include_css = ["/assets/safety/CSS/incident_analysis_master_report.css"]
+app_include_css = [
+    "/assets/safety/CSS/incident_analysis_master_report.css",
+    "/assets/safety/CSS/safety_dashboard.css",
+    "/assets/safety/CSS/monthly_she_performance.css",
+]
 add_to_apps_screen = [
 	{
 		"name": app_name,
@@ -69,11 +73,6 @@ jinja = {
 	"methods": [
 		"safety.safety.doctype.document_register.document_register.document_register_print_context",
 	]
-}
-
-doctype_js = {
-    "Safety Performance Communication": "doctype/safety_performance_communication/safety_performance_communication.js",
-    "Monthly SHE Data": "doctype/monthly_she_data/monthly_she_data.js"
 }
 
 scheduler_events = {

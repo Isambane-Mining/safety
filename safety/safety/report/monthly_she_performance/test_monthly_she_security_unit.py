@@ -12,9 +12,6 @@ from safety.safety.doctype.monthly_she_data import (
 from safety.safety.report.monthly_she_performance import (
     monthly_she_performance as report,
 )
-from safety.safety.report.monthly_she_performance import (
-    monthly_she_excel as excel_export,
-)
 
 
 class TestMonthlySHEPermissions(unittest.TestCase):
@@ -209,16 +206,16 @@ class TestMonthlySHEExcelSecurity(unittest.TestCase):
     def test_export_denied_without_report_permission(self):
         with (
             patch.object(
-                excel_export,
+                report,
                 "get_report_doc",
                 side_effect=frappe.PermissionError(
                     "Report access denied"
                 ),
             ),
-            patch.object(excel_export, "_export_query") as exporter,
+            patch.object(report, "_export_query") as exporter,
         ):
             with self.assertRaises(frappe.PermissionError):
-                excel_export.build_year_header_xlsx({})
+                report.build_year_header_xlsx({})
 
             exporter.assert_not_called()
 
@@ -229,21 +226,21 @@ class TestMonthlySHEExcelSecurity(unittest.TestCase):
 
         with (
             patch.object(
-                excel_export,
+                report,
                 "get_report_doc",
                 return_value=fake_report,
             ),
             patch.object(
-                excel_export.frappe.permissions,
+                report.frappe.permissions,
                 "can_export",
                 side_effect=frappe.PermissionError(
                     "Export access denied"
                 ),
             ) as permission_check,
-            patch.object(excel_export, "_export_query") as exporter,
+            patch.object(report, "_export_query") as exporter,
         ):
             with self.assertRaises(frappe.PermissionError):
-                excel_export.build_year_header_xlsx({})
+                report.build_year_header_xlsx({})
 
             permission_check.assert_called_once_with(
                 "Incident Report",
