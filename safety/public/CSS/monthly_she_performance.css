@@ -1,0 +1,10 @@
+.she-total {
+  display: block;
+  margin: -6px -10px;
+  padding: 6px 10px;
+  min-height: 26px;
+  box-sizing: border-box;
+  font-weight: 700;
+}
+.she-total-injuries { background-color: #a7c8e8; }
+.she-total-other { background-color: #d1d5db; }
