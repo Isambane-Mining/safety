@@ -668,11 +668,8 @@ def get_safety_presentation_data(
     HOD callers must apply their own report-access checks first.
     Safety permissions are independently enforced here.
     """
-    import calendar
-
     from frappe.utils import getdate, nowdate
     from safety.safety.report.site_safe_days.site_safe_days import (
-        get_filtered_snapshot,
         resolve_safety_dashboard_sites,
     )
 
@@ -696,6 +693,29 @@ def get_safety_presentation_data(
             "Access denied for selected Safety sites.",
             frappe.PermissionError,
         )
+
+    return _build_safety_presentation_data(requested, safe_days_sites, selected_date)
+
+
+def _get_hod_site_safety_totals(sites, selected_date):
+    """Internal totals only; entry point must enforce HOD report and site access."""
+    if not sites:
+        raise ValueError("At least one authorized HOD site is required.")
+    from safety.safety.report.site_safe_days.site_safe_days import get_site_start_config
+
+    configured = get_site_start_config()
+    allowed_sites = [site for site in sites if isinstance(configured.get(site), dict)]
+    if not allowed_sites:
+        return {"aggregate_only": True, "unavailable": True, "safe_days_sites": []}
+    return _build_safety_presentation_data(
+        allowed_sites, allowed_sites, getdate(selected_date), aggregate_only=True
+    )
+
+
+def _build_safety_presentation_data(requested, safe_days_sites, selected_date, *, aggregate_only=False):
+    """Use the same calculations for full and aggregate-only presentations."""
+    import calendar
+    from safety.safety.report.site_safe_days import site_safe_days as safe_days_report
 
     config = frappe.get_single("Site Start Dates")
 
@@ -928,30 +948,46 @@ def get_safety_presentation_data(
 
     # HOD_SHE_ALL_SITE_TABLES_V1
     # Reuse the authorized Safety sites resolved above.
-    snapshot = get_filtered_snapshot({
-        "site": safe_days_sites,
-        "to_date": selected_date.strftime("%Y-%m-%d"),
-    })
+    filters = {"site": safe_days_sites, "to_date": selected_date.isoformat()}
+    if aggregate_only:
+        # This internal report call may see source rows, but only the two
+        # counters per authorized site are copied into the HOD payload.
+        filters["from_date"] = safe_days_report.get_default_from_date(safe_days_sites)
+        _, rows = safe_days_report.execute(filters)
+        snapshot = {"rows": {
+            row["site"]: row for row in rows
+            if row.get("site") in safe_days_sites and row.get("date") == selected_date
+        }}
+    else:
+        snapshot = safe_days_report.get_filtered_snapshot(filters)
 
     safe_days = {}
-
     for site in safe_days_sites:
         row = (snapshot.get("rows") or {}).get(site) or {}
-
         safe_days[site] = {
             "lti_free_days": row.get("lti_free_days"),
             "scratch_free_days": row.get("tif_days"),
         }
-    # END HOD_SHE_ALL_SITE_TABLES_V1
 
-    # HOD_SHE_INCIDENT_CARDS_V1
-    # All source records are restricted to the already authorized
-    # HOD + Safety site intersection.
     historical_incidents, incident_types = fetch_incidents(
-        safe_days_sites,
-        date(2000, 1, 1),
-        selected_date,
+        safe_days_sites, date(2000, 1, 1), selected_date
     )
+    safety_kpis = build_safety_kpis(
+        historical_incidents, incident_types,
+        [site for site in safe_days_sites if site in requested], selected_date,
+    )
+    if aggregate_only:
+        return {
+            "aggregate_only": True,
+            "end_date": selected_date.isoformat(),
+            "sites": requested,
+            "graphs": graphs,
+            "safe_days_sites": safe_days_sites,
+            "safe_days": safe_days,
+            "safety_kpis": safety_kpis,
+            "ltifr_method": "YTD",
+            "draft_hours_policy": "Provisional",
+        }
 
     incident_names = [row.name for row in historical_incidents]
 
@@ -1158,15 +1194,7 @@ def get_safety_presentation_data(
         "safe_days": safe_days,
         "incident_summary": incident_summary,
         "monthly_logs": monthly_logs,
-        "safety_kpis": build_safety_kpis(
-            historical_incidents,
-            incident_types,
-            [
-                site for site in safe_days_sites
-                if site in requested
-            ],
-            selected_date,
-        ),
+        "safety_kpis": safety_kpis,
         "ltifr_method": "YTD",
         "draft_hours_policy": "Provisional",
     }
